@@ -181,6 +181,15 @@ void nvmData::CreateLinkData(std::vector<SDataPtr>& cellDataArray)
 					// 頂点が離れている。
 					return;
 				}
+
+				// 追加部分
+				if (numNearVertex >= 2) {
+					return;
+				}
+				nearVertexNoTbl[numNearVertex] = vertexNoSrc;
+				numNearVertex++;
+
+
 				//極めて近い頂点
 				linkCellData[faceNo].nearVertexNoTbl[numNearVertex] = vertexNoSrc;
 				numNearVertex++;
@@ -215,7 +224,6 @@ void nvmData::CreateLinkData(std::vector<SDataPtr>& cellDataArray)
 
 void nvmData::CreateLinkData()
 {
-	
 	// スレッド数。
 	const int NUM_THREAD = 4;
 	std::vector<SDataPtr> cellDataArrays[NUM_THREAD];
@@ -242,7 +250,8 @@ void nvmData::CreateLinkData()
 		// スレッドを立てる。
 		std::unique_ptr<std::thread> thread[NUM_THREAD];
 		for (int threadNo = 0; threadNo < NUM_THREAD; threadNo++) {
-			thread[threadNo] = std::make_unique<std::thread>([&]()
+			thread[threadNo] = std::make_unique<std::thread>(
+				[&, threadNo]() //追加部分
 			{
 				CreateLinkData(cellDataArrays[threadNo]);
 			});

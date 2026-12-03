@@ -32,17 +32,54 @@ namespace nsK2EngineLow {
 			Vector3 hitPos;
 			Vector3 rayStart;
 			Vector3 rayEnd;
+
+			const btCollisionObject* hitObject = nullptr;
+
 			bool isHit = false;
 			float hitFraction = 1.0f;
-			btScalar	addSingleResult(btCollisionWorld::LocalRayResult& rayResult, bool normalInWorldSpace) override			
+
+			btScalar addSingleResult(
+				btCollisionWorld::LocalRayResult& rayResult,
+				bool normalInWorldSpace) override
 			{
-				if (rayResult.m_hitFraction < hitFraction) {
-					// こちらの方が近い。
-					hitPos.Lerp(rayResult.m_hitFraction, rayStart, rayEnd);
+				if (rayResult.m_hitFraction < hitFraction)
+				{
+					// 最も近い衝突位置を保存
+					hitFraction = rayResult.m_hitFraction;
+
+					// 衝突位置を保存
+					hitPos.Lerp(hitFraction, rayStart, rayEnd);
+
+					// 衝突したオブジェクトを保存
+					hitObject = rayResult.m_collisionObject;
 				}
+
 				isHit = true;
-				return rayResult.m_hitFraction;
+
+				return hitFraction;
 			}
+
+			//Vector3 hitPos;
+			//Vector3 rayStart;
+			//Vector3 rayEnd;
+
+			//// 衝突した物理オブジェクト
+			//const btCollisionObject* hitObject = nullptr;
+
+			//bool isHit = false;
+			//float hitFraction = 1.0f;
+			//btScalar addSingleResult(btCollisionWorld::LocalRayResult& rayResult, bool normalInWorldSpace) override			
+			//{
+			//	if (rayResult.m_hitFraction < hitFraction) {
+			//		// こちらの方が近い。
+			//		hitPos.Lerp(rayResult.m_hitFraction, rayStart, rayEnd);
+			//
+			//		// 衝突したオブジェクトを保持
+			//		hitObject = rayResult.m_collisionObject;
+			//	}
+			//	isHit = true;
+			//	return rayResult.m_hitFraction;
+			//}
 		};
 	}
 	bool PhysicsWorld::ConvexSweepTest(ICollider& collider, const Vector3& rayStart, const Vector3& rayEnd) const
@@ -62,7 +99,7 @@ namespace nsK2EngineLow {
 		);
 		return result.isHit;
 	}
-	bool PhysicsWorld::RayTest(const Vector3& rayStart, const Vector3& rayEnd, Vector3& hitPos) const
+	bool PhysicsWorld::RayTest(const Vector3& rayStart, const Vector3& rayEnd, Vector3& hitPos,const btCollisionObject*&hitObject) const
 	{
 		btVector3 start, end;
 		start.setValue(rayStart.x, rayStart.y, rayStart.z);
@@ -73,7 +110,12 @@ namespace nsK2EngineLow {
 		m_dynamicWorld->rayTest(start, end, cb);
 		if (cb.isHit) {
 			hitPos = cb.hitPos;
+			hitObject = cb.hitObject;
 		}
+		else {
+			hitObject = nullptr;
+		}
+
 		return cb.isHit;
 	}
 	PhysicsWorld::PhysicsWorld()

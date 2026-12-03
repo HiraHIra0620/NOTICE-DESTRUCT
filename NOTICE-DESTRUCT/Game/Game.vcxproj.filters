@@ -12,6 +12,18 @@
       <Filter>system</Filter>
     </ClCompile>
     <ClCompile Include="Game.cpp" />
+    <ClCompile Include="Player.cpp" />
+    <ClCompile Include="MainCamera.cpp" />
+    <ClCompile Include="Itme.cpp" />
+    <ClCompile Include="ItmeManager.cpp" />
+    <ClCompile Include="RevolverUI.cpp" />
+    <ClCompile Include="Stage.cpp" />
+    <ClCompile Include="GroundItme.cpp" />
+    <ClCompile Include="Ammo.cpp" />
+    <ClCompile Include="EnemyBase.cpp" />
+    <ClCompile Include="Zombie.cpp" />
+    <ClCompile Include="Switch.cpp" />
+    <ClCompile Include="Door.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -19,5 +31,21 @@
       <Filter>system</Filter>
     </ClInclude>
     <ClInclude Include="Game.h" />
+    <ClInclude Include="Player.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="MainCamera.h" />
+    <ClInclude Include="Itme.h" />
+    <ClInclude Include="ItmeManager.h" />
+    <ClInclude Include="RevolverUI.h" />
+    <ClInclude Include="Stage.h" />
+    <ClInclude Include="GroundItme.h" />
+    <ClInclude Include="Ammo.h" />
+    <ClInclude Include="EnemyBase.h" />
+    <ClInclude Include="Zombie.h" />
+    <ClInclude Include="Switch.h" />
+    <ClInclude Include="Door.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Game.rc" />
   </ItemGroup>
 </Project>

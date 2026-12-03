@@ -44,6 +44,14 @@ namespace nsK2EngineLow {
 				m_pointArray.push_back(point);
 			}
 			/// <summary>
+			/// 後付け
+			/// </summary>
+			/// <returns></returns>
+			bool IsEmpty() const
+			{
+				return m_sectionArray.empty();
+			}
+			/// <summary>
 			/// パスを構築。
 			/// </summary>
 			void Build();

@@ -200,11 +200,12 @@ namespace nsK2EngineLow {
 		//3. マテリアルを作成。
 		auto& materialBank = GetMaterialBank();
 		mesh->m_materials.reserve(tkmMesh.materials.size());
+		static constexpr int MAX_PATH_B = 512;
 		for (auto& tkmMat : tkmMesh.materials) {
-			char materiayKey[MAX_PATH];
+			char materiayKey[MAX_PATH_B];
 			sprintf_s(
 				materiayKey,
-				MAX_PATH,
+				MAX_PATH_B,
 				"%s, %s, %s, %s, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %s, %s, %s",
 				fxFilePath,
 				vsEntryPointFunc,

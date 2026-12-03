@@ -81,7 +81,9 @@ static const int MAX_FPS = 60;	// Å‘åFPSBUSE_FPS_LIMITTER‚ª—LŒø‚È‚Æ‚«‚ÉŽg—p‚³‚
 
 #include "graphics/GaussianBlur.h"
 
-const UINT FRAME_BUFFER_W = 1920;	// ƒtƒŒ[ƒ€ƒoƒbƒtƒ@‚Ì•B
+//const UINT FRAME_BUFFER_W = 1920;	// ƒtƒŒ[ƒ€ƒoƒbƒtƒ@‚Ì•B
+//const UINT FRAME_BUFFER_H = 1080;	// ƒtƒŒ[ƒ€ƒoƒbƒtƒ@‚Ì‚‚³B
+const UINT FRAME_BUFFER_W = 1540;	// ƒtƒŒ[ƒ€ƒoƒbƒtƒ@‚Ì•B
 const UINT FRAME_BUFFER_H = 1080;	// ƒtƒŒ[ƒ€ƒoƒbƒtƒ@‚Ì‚‚³B
 const UINT UI_SPACE_WIDTH = 1920;	// UI‹óŠÔ‚Ì•B
 const UINT UI_SPACE_HEIGHT = 1080;	// UI‹óŠÔ‚Ì‚‚³B

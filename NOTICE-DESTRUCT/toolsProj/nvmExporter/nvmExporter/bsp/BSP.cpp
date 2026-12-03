@@ -400,6 +400,12 @@ void BSP::WalkTree(const Vector3& pos, std::function<void(SLeaf* leaf)> onEndWal
 }
 void BSP::Build()
 {
+	// リーフが1つもない場合は構築しない
+	if (m_leafArray.empty()) {
+		m_rootNode = nullptr;
+		return;
+	}
+
 	// ルートノードを作成。
 	m_rootNode = CreateBSPTreeEntity(m_leafArray);
 }
