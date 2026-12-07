@@ -5,27 +5,27 @@
 bool Door::Start()
 {
 	// モデルの読み込み。
-	m_modelRender.Init("Assets/modelData/Door_Folder/Door.tkm");
-	m_leftDoorModel.Init("Assets/modelData/Door_Folder/RightDoor.tkm");
-	m_rightDoorModel.Init("Assets/modelData/Door_Folder/LeftDoor.tkm");
+	m_modelRender[0].Init("Assets/modelData/Props_Folder/DoorFrame.tkm");
+	m_modelRender[1].Init("Assets/modelData/Props_Folder/RightDoor.tkm");
+	m_modelRender[2].Init("Assets/modelData/Props_Folder/LeftDoor.tkm");
 
 	Player* player = FindGO<Player>("player");
+	
 
-	m_framePosition = player->GetPosition();
-	m_RightPosition = player->GetPosition();
-	m_LeftPosition = player->GetPosition();
-
-	m_physicsStaticObject[0].CreateFromModel(
-		m_modelRender.GetModel(), m_modelRender.GetModel().GetWorldMatrix());
-
-
-	m_modelRender.SetShadowCasterFlag(false);
-	m_leftDoorModel.SetShadowCasterFlag(false);
-	m_rightDoorModel.SetShadowCasterFlag(false);
-
-	m_modelRender.Update();     // ドア枠
-	m_leftDoorModel.Update();  // 左扉
-	m_rightDoorModel.Update(); // 右扉
+	for (int i = 0;i < 3;i++)
+	{
+	
+		m_startPosition[i] = m_position[i];
+	
+		m_modelRender[i].SetPosition(m_startPosition[i]);
+	
+		m_modelRender[i].SetShadowCasterFlag(false);	
+	
+		m_modelRender[i].Update(); 
+	
+		m_physicsStaticObject[i].CreateFromModel(
+			m_modelRender[i].GetModel(), m_modelRender[i].GetModel().GetWorldMatrix());
+	}
 
 	return true;
 }
@@ -33,45 +33,45 @@ bool Door::Start()
 
 void Door::Update()
 {
-
 	m_time += g_gameTime->GetFrameDeltaTime();
 
 	if (m_time > 7.0f)
 	{
+
+		// 左右の扉の当たり判定を削除する。
+		m_physicsStaticObject[1].Release();
+		m_physicsStaticObject[2].Release();
+		
 		float openTime = m_time - 7.0f;
 
-		if (openTime < 0.0f)
-		{
-			openTime = 0.0f;
-		}
 		if (openTime > 1.0f)
 		{
 			openTime = 1.0f;
 			m_isOpened = true;
-
 		}
-		else {
-			float move = 17.0f * openTime;
 
-			m_RightPosition.x -= move;
-			m_LeftPosition.x += move;
-		}
+		// ドアを左右にずらす。
+
+		float move = 700.0f * openTime;
+
+		m_position[1].x = m_startPosition[1].x + move;
+		m_position[2].x = m_startPosition[2].x - move;
 	}
 
 
-	m_modelRender.SetPosition(m_framePosition);
-	m_leftDoorModel.SetPosition(m_LeftPosition);
-	m_rightDoorModel.SetPosition(m_RightPosition);
+	for (int i = 0;i < 3;i++)
+	{
+		m_modelRender[i].SetPosition(m_position[i]);
 
-	m_modelRender.Update();     // ドア枠
-	m_leftDoorModel.Update();  // 左扉
-	m_rightDoorModel.Update(); // 右扉
+		m_modelRender[i].Update();
+	}
 }
 
 
 void Door::Render(RenderContext& rc)
 {
-	m_modelRender.Draw(rc);     // ドア枠
-	m_leftDoorModel.Draw(rc);  // 左扉
-	m_rightDoorModel.Draw(rc); // 右扉
+	for (int i = 0;i < 3;i++)
+	{
+		m_modelRender[i].Draw(rc); 
+	}
 }

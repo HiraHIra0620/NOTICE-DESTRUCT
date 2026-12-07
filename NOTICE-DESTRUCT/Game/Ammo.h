@@ -19,7 +19,7 @@ public:
 
 	ModelRender m_modelRender;
 	PhysicsGhostObject m_physicsGhostObject;// ゴーストオブジェクト。
-	PhysicsStaticObject physicsStaticObject;
+	
 
 	Vector3 m_position;
 };

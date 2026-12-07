@@ -12,6 +12,7 @@ class GroundItme;
 class EnemyBase;
 class Ammo;
 class Door;
+class Switch;
 
 /// <summary>
 /// ゲームの進行状態
@@ -73,10 +74,13 @@ public:
 	EnemyBase* m_enemyBase = nullptr;
 	Ammo* m_ammo[3] = { nullptr };
 	GroundItme* m_groundItme = nullptr;
-	Door* door;
-	std::vector<PointLight*> m_pointLightList;			// ポイントライト。
 
 	LevelRender m_levelRender;				//レベルレンダー。
+
+	std::vector<Switch*> m_switchs;                 // ドア用スイッチ
+	std::vector<Door*> m_doors;                     // ドア
+
+	std::vector<PointLight*> m_pointLightList;			// ポイントライト。
 
 private:
 	enGameState m_gameState = enGameState::Title;

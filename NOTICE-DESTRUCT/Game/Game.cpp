@@ -10,6 +10,7 @@
 #include "Ammo.h"
 #include "Zombie.h"
 #include "Door.h"
+#include "Switch.h"
 
 /// <summary>
 /// 砂嵐のスプライト
@@ -146,7 +147,10 @@ void Game::InStartGame()
 	/// ゲーム開始時の初期化
 	/// 
 
+	// 演出の順番を初期化
 	m_gameOverPhase = enGameOverPhase::Jumpscare;
+	
+	
 
 	m_gameOverTimer = 0.0f;
 	m_staticTimer = 0.0f;
@@ -158,7 +162,7 @@ void Game::InStartGame()
 	m_itmeManager = NewGO<ItmeManager>(0, "itmeManager");
 
 	m_stage = NewGO<Stage>(0, "stage");
-	door = NewGO<Door>(0, "door");
+
 	m_groundItme = NewGO<GroundItme>(0, "groundItme");
 	m_groundItme->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
 
@@ -180,6 +184,36 @@ void Game::InStartGame()
 		Vector3(7000.0f, 0.0f, 6000.0f)
 	);
 
+	auto switc = NewGO<Switch>(0);
+
+	//後で削除するために、ボックスをプッシュしておく。
+	m_switchs.push_back(switc);
+
+
+	//レベルを構築する。
+	m_levelRender.Init("Assets/level/MainLevel.tkl", [&](LevelObjectData& objData) {
+
+		if (objData.EqualObjectName(L"Door") == true) {
+
+			auto door = NewGO<Door>(0);
+
+			//配置座標、スケール、回転を取得する。
+			for (int i = 0; i < 3; i++)
+			{
+				door->m_position[i] = objData.position;
+			}
+
+			door->m_scale = objData.scale;
+			door->m_rotation = objData.rotation;
+			//後で削除するために、ボックスをプッシュしておく。
+			m_doors.push_back(door);
+
+			//trueにすると、レベルの方でモデルが読み込まれない。
+			return true;
+		}
+
+		return true;
+		});
 
 	///
 	/// ライティング設定
@@ -188,11 +222,11 @@ void Game::InStartGame()
 	// IBLを設定。(現在はなし。)
 	g_renderingEngine->DisableIBLTextureForAmbient();
 
-	// アンビエントライトを設定。(現在はなし。)
-	//g_renderingEngine->SetAmbient(Vector3(0.000001f, 0.000001f, 0.000001f));
+	// アンビエントライトを設定。
+	g_renderingEngine->SetAmbient(Vector3(0.000001f, 0.000001f, 0.000001f));
 
-	// ディレクションライトを設定。(現在はなし。)
-	//g_renderingEngine->SetDirectionLight(0, Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f));
+	// ディレクションライトを設定。
+	g_renderingEngine->SetDirectionLight(0, Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f));
 
 	m_player = FindGO<Player>("player");
 
@@ -212,7 +246,7 @@ void Game::InStartGame()
 	//ポイントライトの影響範囲。
 	m_pointLightList[0]->SetRange(3500.0f);
 	//ポイントライトの減衰率。
-	m_pointLightList[0]->SetAffectPowParam(0.9f);
+	m_pointLightList[0]->SetAffectPowParam(0.8f);
 }
 
 
@@ -222,7 +256,7 @@ void Game::UpdateInGame()
 	/// ゲーム中はオブジェクトのモデルを更新
 	/// 
 	Vector3 pointLightPosition = m_player->GetPosition();
-	pointLightPosition.y += 100.0f;
+	pointLightPosition.y += 170.0f;
 
 	for (auto pt : m_pointLightList) {
 		pt->SetPosition(pointLightPosition);

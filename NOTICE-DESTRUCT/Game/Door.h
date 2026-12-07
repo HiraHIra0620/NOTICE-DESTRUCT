@@ -1,4 +1,5 @@
 #pragma once
+
 class Door :public IGameObject
 {
 public:
@@ -9,17 +10,17 @@ public:
 	void Update();
 	void Render(RenderContext& rc);
 
-	PhysicsStaticObject m_physicsStaticObject[3];
+	ModelRender m_modelRender[3];     // 0(ドア枠),1(右ドア),2(左ドア)
 
-	ModelRender m_modelRender;     // ドア枠
-	ModelRender m_leftDoorModel;   // 左扉
-	ModelRender m_rightDoorModel;  // 右扉
+	Vector3 m_position[3];
+	Vector3 m_startPosition[3];
+	Vector3 m_scale;
+	Quaternion m_rotation;
 
-	Vector3 m_framePosition;
-	Vector3 m_LeftPosition;
-	Vector3 m_RightPosition;
-
-	float m_time;
+	float m_time = 0.0f ;
 
 	bool m_isOpened = false;
+
+	PhysicsStaticObject m_physicsStaticObject[3];
+
 };
