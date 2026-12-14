@@ -164,7 +164,7 @@ void Game::InStartGame()
 	m_stage = NewGO<Stage>(0, "stage");
 
 	m_groundItme = NewGO<GroundItme>(0, "groundItme");
-	m_groundItme->SetPosition(Vector3(0.0f, 0.0f, 0.0f));
+	m_groundItme->SetPosition(Vector3(0.0f, 0.0f, 7000.0f));
 
 
 	for (int i = 0;i <= 2;i++)
@@ -175,7 +175,7 @@ void Game::InStartGame()
 
 	m_player = NewGO<Player>(0, "player");
 	m_player->SetPosition(
-		Vector3(0.0f, 0.0f, 8000.0f)
+		Vector3(0.0f, 0.0f, 7000.0f)
 	);
 
 	m_enemyBase = NewGO<Zombie>(0, "zombie");
@@ -184,18 +184,13 @@ void Game::InStartGame()
 		Vector3(7000.0f, 0.0f, 6000.0f)
 	);
 
-	auto switc = NewGO<Switch>(0);
-
-	//後で削除するために、ボックスをプッシュしておく。
-	m_switchs.push_back(switc);
-
 
 	//レベルを構築する。
 	m_levelRender.Init("Assets/level/MainLevel.tkl", [&](LevelObjectData& objData) {
 
-		if (objData.EqualObjectName(L"Door") == true) {
+		if (objData.ForwardMatchName(L"Door") == true) {
 
-			auto door = NewGO<Door>(0);
+			auto door = NewGO<Door>(0,"door");
 
 			//配置座標、スケール、回転を取得する。
 			for (int i = 0; i < 3; i++)
@@ -205,13 +200,31 @@ void Game::InStartGame()
 
 			door->m_scale = objData.scale;
 			door->m_rotation = objData.rotation;
-			//後で削除するために、ボックスをプッシュしておく。
+			
+			//後で削除するために、プッシュしておく。
 			m_doors.push_back(door);
+
+			door->SetNumber(objData.number);
 
 			//trueにすると、レベルの方でモデルが読み込まれない。
 			return true;
 		}
+		else if (objData.ForwardMatchName(L"ControlDevic") == true) {
 
+			auto sw = NewGO<Switch>(0,"switch");
+
+			sw->m_position = objData.position;
+			sw->m_scale = objData.scale;
+			sw->m_rotation = objData.rotation;
+
+			//後で削除するために、プッシュしておく。
+			m_switchs.push_back(sw);
+
+			sw->SetNumber(objData.number);
+
+			//trueにすると、レベルの方でモデルが読み込まれない。
+			return true;
+		}
 		return true;
 		});
 

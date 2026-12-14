@@ -2,11 +2,27 @@
 #include "EnemyBase.h"
 #include "Game.h"
 #include "Player.h"
+#include "MainCamera.h"
 #include <cmath>
 
 bool EnemyBase::Start()
 {
-	m_modelRender.Init(GetModelFilePath());
+	m_animClips[*GetEnAnimation()];
+
+	//待機アニメーションクリップのロード。
+	m_animClips[enAnimationClip_idle].Load(GetAnimationFilePath(enAnimationClip_idle));
+	
+	//ループフラグを設定する。
+	m_animClips[enAnimationClip_idle].SetLoopFlag(true);
+
+	//走るアニメーションクリップのロード。
+	m_animClips[enAnimationClip_Run].Load(GetAnimationFilePath(enAnimationClip_Run));
+	
+	//ループフラグを設定する。
+	m_animClips[enAnimationClip_Run].SetLoopFlag(true);
+
+
+	m_modelRender.Init(GetModelFilePath(),GetAnimationClip(), *GetEnAnimation(), enModelUpAxisZ);
 	m_physicsGhostObject.CreateBox(m_position, m_rotation, Vector3(100.0f, 300.0f, 100.0f));
 
 	m_modelRender.SetShadowCasterFlag(false);
@@ -59,7 +75,7 @@ void EnemyBase::UpdateCommon()
 	}
 
 	// ヒットボックスの更新
-	m_physicsGhostObject.SetPosition(m_position + Vector3(0.0f, 160.0f, 0.0f));
+	m_physicsGhostObject.SetPosition(m_position + Vector3(0.0f, 180.0f, 0.0f));
 	m_physicsGhostObject.SetRotation(m_rotation);
 
 	// モデル更新
@@ -289,7 +305,6 @@ void EnemyBase::MoveAlongPath(float moveSpeed)
 		return;
 	}
 
-
 	// 移動方向に向きを合わせる
 	Vector3 direction = m_lastPathTargetPosition - m_position;
 	direction.y = 0.0f;
@@ -298,8 +313,18 @@ void EnemyBase::MoveAlongPath(float moveSpeed)
 	{
 		direction.Normalize();
 
-		float angle = atan2f(direction.x, direction.z);
-		m_rotation.SetRotationY(angle);
+		Quaternion targetRotation;
+		targetRotation.SetRotationYFromDirectionXZ(direction);
+
+		// 回転を滑らかに補間
+		Quaternion result;
+		result.Slerp(
+			3.0f * g_gameTime->GetFrameDeltaTime(),
+			m_rotation,
+			targetRotation
+		);
+
+		m_rotation.Set(result);
 	}
 }
 
@@ -312,11 +337,44 @@ void EnemyBase::StartJumpscare()
 	m_isJumscareStarted = true;
 
 	// ジャンプスケア処理
-	
+	MainCamera* camera = FindGO<MainCamera>("mainCamera");
+
+	if (camera != nullptr)
+	{
+		camera->StartJumpscareCamera(m_position,m_rotation);
+		camera->StartCameraShake(4.0f, 40.0f);
+	}
+
 	// ゲームオーバ処理
 	Game* game = FindGO<Game>("game");
 	game->ChangeGameState(enGameState::GameOver);
 }
+
+
+bool EnemyBase::IsInScreen() const
+{
+	Vector2 screenPos;
+	g_camera3D->CalcScreenPositionFromWorldPosition(
+		screenPos, m_position
+	);
+
+	const float DELETE_MARGIN = 200.0f;
+
+	float halfWidth =
+		g_graphicsEngine->GetFrameBufferWidth() * 0.5f
+		+ DELETE_MARGIN;
+
+	float halfHeight =
+		g_graphicsEngine->GetFrameBufferHeight() * 0.5f
+		+ DELETE_MARGIN;
+
+	return
+		screenPos.x >= -halfWidth &&
+		screenPos.x <= halfWidth &&
+		screenPos.y >= -halfHeight &&
+		screenPos.y <= halfHeight;
+}
+
 
 void EnemyBase::Render(RenderContext& rc)
 {

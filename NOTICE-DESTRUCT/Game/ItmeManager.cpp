@@ -7,6 +7,7 @@
 #include "GroundItme.h"
 #include "Ammo.h"
 #include "Zombie.h"
+#include "Switch.h"
 
 bool ItmeManager::Start()
 {
@@ -99,6 +100,8 @@ void ItmeManager::PickUpItemes()
 	Ammo* ammo =
 		static_cast<Ammo*>(hitObject->getUserPointer());
 	
+	Switch* sw =
+		static_cast<Switch*>(hitObject->getUserPointer());
 
 	// アイテムの種類を判定
 	int itemType = hitObject->getUserIndex();
@@ -123,6 +126,11 @@ void ItmeManager::PickUpItemes()
 		// 削除する
 		PickUpAmmoBox();
 		ammo->PickUp();
+	}
+	else if (itemType == 4)
+	{
+		// ドアを起動する
+		sw->ProcessTransitionPushIdleState();
 	}
 }
 
@@ -196,7 +204,7 @@ void ItmeManager::RevolverMove()
 			// 発砲時光らせる。
 			if (m_itme->m_chambers[m_itme->m_currentChamber] == ChamberState::Loaded) 
 			{
-			
+				m_mainCamera->StartCameraShake(0.2f, 8.0f);
 				m_pointLight->SetColor(Vector3(0.5f, 0.1f, 0.0f));
 			}
 		

@@ -4,6 +4,7 @@ rollout tkExporter "ƒ^ƒCƒgƒ‹‚È‚µ" width:180 height:703
 	label 'lbl1' "start frame" pos:[17,505] width:60 height:16 align:#left
 	groupBox 'grp1' "Animation clip" pos:[9,476] width:147 height:134 align:#left
 	button 'btn_saveAnimationClip' "Save" pos:[22,571] width:120 height:28 align:#left
+	checkbox 'in_place_animation' "in place (remove root motion)" pos:[22,602] width:140 height:18 align:#left
 	label 'lbl2' "end frame" pos:[17,536] width:60 height:16 align:#left
 	editText 'animClipEndFrame' "" pos:[85,534] width:58 height:21 align:#left
 	button 'btn_saveSkeleton' "Save Skeleton" pos:[17,439] width:120 height:28 align:#left

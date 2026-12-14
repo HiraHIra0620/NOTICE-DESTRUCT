@@ -11,7 +11,7 @@ bool Door::Start()
 
 	Player* player = FindGO<Player>("player");
 	
-
+	m_doorRotation = m_rotation;
 	for (int i = 0;i < 3;i++)
 	{
 	
@@ -33,38 +33,51 @@ bool Door::Start()
 
 void Door::Update()
 {
-	m_time += g_gameTime->GetFrameDeltaTime();
-
-	if (m_time > 7.0f)
+	if (m_isOpening)
 	{
+		m_time += g_gameTime->GetFrameDeltaTime();
+
 
 		// 左右の扉の当たり判定を削除する。
 		m_physicsStaticObject[1].Release();
 		m_physicsStaticObject[2].Release();
-		
-		float openTime = m_time - 7.0f;
 
-		if (openTime > 1.0f)
+
+		if (m_time > 1.0f)
 		{
-			openTime = 1.0f;
+			m_time = 1.0f;
 			m_isOpened = true;
 		}
 
 		// ドアを左右にずらす。
 
-		float move = 700.0f * openTime;
+		Vector3 right = Vector3::AxisX;
+		m_doorRotation.Apply(right);
+		m_doorRotation.Normalize();
 
-		m_position[1].x = m_startPosition[1].x + move;
-		m_position[2].x = m_startPosition[2].x - move;
+		float move = 700.0f * m_time;
+
+		m_position[1] = m_startPosition[1] + right* move;
+		m_position[2] = m_startPosition[2] - right* move;
 	}
-
 
 	for (int i = 0;i < 3;i++)
 	{
-		m_modelRender[i].SetPosition(m_position[i]);
+		m_modelRender[i].SetTRS(m_position[i], m_rotation, m_scale);
 
 		m_modelRender[i].Update();
 	}
+}
+
+
+void Door::NotifyOpen()
+{
+	if (m_isOpened || m_isOpening)
+	{
+		return;
+	}
+
+	m_isOpening = true;
 }
 
 

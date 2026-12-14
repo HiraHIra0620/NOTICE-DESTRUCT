@@ -65,17 +65,26 @@ public:
 	{
 		m_naviMesh = naviMesh;
 	}
-
-
-	virtual const char* GetModelFilePath() = 0; // モデルのパスを渡す
 	
+	enum EnAnimationClip {
+		enAnimationClip_idle,	//待機アニメーション。
+		enAnimationClip_Run,
+		enAnimationClip_Num,	//アニメーションクリップの数。
+	};
+
+	virtual const char* GetModelFilePath() = 0; // モデルのファイルパスを渡す
+	virtual const char* GetAnimationFilePath(EnAnimationClip fileNumber) = 0; // アニメーションのファイルパスを渡す
+	virtual AnimationClip* GetAnimationClip() = 0; // アニメーションクリップのパスを渡す
+	virtual const int* GetEnAnimation() = 0;   // アニメーションクリップ数のパスを渡す
+
 	virtual void TakeDamage(int); // ダメージ処理
 
 	void Attack(); // 攻撃処理
 	virtual void OnDead() = 0; // 死んだときの処理
 	virtual bool OnStart() = 0;// 個別の初期化
+	
 
-
+	AnimationClip m_animClips[enAnimationClip_Num];		//アニメーションクリップ。
 	ModelRender m_modelRender;               // モデルレンダー
 	PhysicsGhostObject m_physicsGhostObject; // ゴーストオブジェクト。
 	Quaternion m_rotation;
@@ -106,7 +115,8 @@ protected:
 	// ステータス関連
 	int m_hp = 1;                                            // 体力
 	bool m_isDead = false;                                   // 死んでいるか
-
+	bool m_isDeathAnimationFinished = false;                 // 死亡アニメーション再生されているか。
+	bool IsInScreen() const;                                 // 画面外か
 
 	// 経路探索・移動関連
 	const nsAI::NaviMesh* m_naviMesh = nullptr;

@@ -19,34 +19,18 @@ bool MainCamera::Start()
 void MainCamera::Update()
 {
 	m_player = FindGO<Player>("player");
-	//m_itme = FindGO<Itme>("itme");
-	
-	/*Vector3 rayStart = g_camera3D->GetPosition();
-	Vector3 forward = g_camera3D->GetForward();
-	Vector3 rayEnd = rayStart + forward * 2000.0f;
-	Vector3 hitPos;
-    
-	const btCollisionObject* hitObject = nullptr;
 
-	if (PhysicsWorld::GetInstance()->RayTest(
-		rayStart, rayEnd, hitPos ,hitObject))
+	if (m_isJumpscareCamera)
 	{
-		if (hitObject->getUserIndex() == 2)
-		{
-			g_renderingEngine->SetAmbient(
-				Vector3(0.0007f, 0.0005f, 0.0005f)
-			);
-		}
-		
+		UpdateJumpscareCamera();
 	}
 	else
 	{
-		g_renderingEngine->SetAmbient(
-			Vector3(0.0005f, 0.0005f, 0.0005f)
-		);
-	}*/
+		m_player = FindGO<Player>("player");
+		CameraMove();
+	}
 
-	CameraMove();
+	UpdateCameraShake();
 
 	g_camera3D->SetTarget(m_target);
 	g_camera3D->SetPosition(m_position);
@@ -58,7 +42,6 @@ void MainCamera::CameraMove()
 	m_position = m_player->m_position;
 
 	m_position.y += 290.0f;
-	//m_position.z = 250.0f;
 
 
 	stickR.x += g_pad[0]->GetRStickXF() * m_moveSpeed;
@@ -95,6 +78,85 @@ void MainCamera::CameraMove()
 
 	// もう表位置に代入
 	m_target = m_position + (targetDirection * targetDistance);
+}
+
+void MainCamera::StartCameraShake(float duration, float power)
+{
+	m_shakeTimer = duration;
+	m_shakeDuration = duration;
+	m_shakePower = power;
+}
+
+void MainCamera::UpdateCameraShake()
+{
+	if (m_shakeTimer <= 0.0f)
+	{
+		return;
+	}
+
+	float deltaTime = g_gameTime->GetFrameDeltaTime();
+
+	m_shakeTimer -= deltaTime;
+
+	if (m_shakeTimer < 0.0f)
+	{
+		m_shakeTimer = 0.0f;
+	}
+
+	// 時間経過に応じて揺れを弱くする
+	float shakeRate = m_shakeTimer / m_shakeDuration;
+
+	Vector3 offset;
+	offset.x = (rand() % 2001 - 1000) / 1000.0f * m_shakePower * shakeRate;
+	offset.y = (rand() % 2001 - 1000) / 1000.0f * m_shakePower * shakeRate;
+	offset.z = 0.0f;
+
+	m_position += offset;
+}
+
+void MainCamera::StartJumpscareCamera(const Vector3& enemyPosition, Quaternion& enemyRotation)
+{
+	m_isJumpscareCamera = true;
+	m_jumpscareTimer = 0.0f;
+
+	// エネミーの顔の位置
+	m_jumpscareTarget = enemyPosition;
+	m_jumpscareTarget.y += 250.0f;
+
+	// エネミーの正面方向を取得
+	Vector3 forward = Vector3::AxisZ;
+	enemyRotation.Apply(forward);
+
+	// 正面方向にカメラを配置
+	m_jumpscareCameraPosition =
+		m_jumpscareTarget + forward * 100.0f;
+}
+
+void MainCamera::UpdateJumpscareCamera()
+{
+	if (!m_isJumpscareCamera)
+	{
+		return;
+	}
+
+	float deltaTime = g_gameTime->GetFrameDeltaTime();
+
+	m_jumpscareTimer += deltaTime;
+
+	float t = m_jumpscareTimer / 0.5f;
+
+	if (t > 1.0f)
+	{
+		t = 1.0f;
+	}
+
+	m_position.Lerp(
+		t,
+		m_position,
+		m_jumpscareCameraPosition
+	);
+
+	m_target = m_jumpscareTarget;
 }
 
 void MainCamera::SetAngle(float targetAngle)

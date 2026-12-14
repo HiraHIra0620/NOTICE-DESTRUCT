@@ -16,6 +16,11 @@ struct AnimationClip(
 startFrame = 0
 endFrame = 0
 
+--その場アニメーション(ルートモーション除去)フラグ。
+--trueの場合、ルートボーンの水平移動(X,Y)を除去して出力する。
+--tkExporter.msのチェックボックスから設定される。
+global g_inPlaceAnimation = false
+
 /*
 *  アニメーションクリップの保存。
 */
@@ -68,6 +73,16 @@ fn SaveAnimationClip=
         --アニメーションの情報を出力。
         slidertime=startFrame
 
+        --その場アニメーション化する場合の基準位置。
+        --開始フレームのルートボーンの水平位置を覚えておき、全フレームでその位置に固定する。
+        --こうしないとZ(高さ)の揺れは残しつつ、前進成分だけを消せる。
+        rootMotionAnchor = undefined
+        if g_inPlaceAnimation == true do(
+            if g_objectParams.count > 0 do(
+                rootMotionAnchor = g_objectParams[1].n.transform.row4
+            )
+        )
+
         file = fopen filepath "ab"
         
         for i=startFrame to endFrame do(
@@ -77,10 +92,6 @@ fn SaveAnimationClip=
             for o in g_objectParams do (
                 n = o.n
 
-                --出力
-                WriteLong file boneId -- 骨ID
-                WriteFloat file keyTime -- 時間
-                
                 --ボーンローカル行列に変換する。
                 
                 transformMatrix = Matrix3 1
@@ -89,6 +100,18 @@ fn SaveAnimationClip=
                 )else(
                     transformMatrix = n.transform * inverse n.parent.transform
                 )
+
+                --ルートボーンの水平移動(X,Y)を除去する。Z(上方向)は残す。
+                if rootMotionAnchor != undefined do(
+                    if boneId == 0 do(
+                        transformMatrix.row4 = Point3 rootMotionAnchor.x rootMotionAnchor.y transformMatrix.row4.z
+                    )
+                )
+
+                --出力
+                WriteLong file boneId -- 骨ID
+                WriteFloat file keyTime -- 時間
+
                 for i = 1 to 4 do(
                     
                     WriteFloat file transformMatrix[i].x

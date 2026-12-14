@@ -63,6 +63,30 @@ private
 		)
 
 	),
+	--頂点に最も近いボーンのインデックスを取得する。
+	--スキンウェイトが全て0の頂点のフォールバック用。
+	fn GetNearestBoneIndex skinMod pos invParentTransform = (
+		numBone = skinOps.GetNumberBones skinMod
+		bestBoneNo = 0
+		bestDistance = -1.0
+		for boneIndex = 1 to numBone do (
+			boneName = skinOps.GetBoneName skinMod boneIndex 1
+			boneNode = getNodeByName boneName
+			if boneNode != undefined then (
+				boneNo = GetBoneIndex boneName
+				--GetBoneIndexは見つからない場合、整数以外の値を返す。
+				if classof boneNo == Integer then (
+					bonePos = boneNode.transform.row4 * invParentTransform
+					dist = distance pos bonePos
+					if bestDistance < 0.0 or dist < bestDistance then (
+						bestDistance = dist
+						bestBoneNo = boneNo
+					)
+				)
+			)
+		)
+		return bestBoneNo
+	),
 	--頂点バッファの構築。
 	fn BuildMeshPatrs_VertexBuffer c_node meshObj numFace =(
 		--maxでは、テクスチャ頂点という概念があり、
@@ -107,21 +131,65 @@ private
 			
 			if skinMod != undefined then(
 				--スキンあり。
+				--影響ボーンをウェイトの大きい順に最大4本まで取得し、合計が1.0になるよう正規化する。
+				--4本を超える影響を単純に切り捨てるとウェイト合計が1.0未満になり、
+				--シェーダーが残りを4本目のボーンに加算してモデルが伸びるため。
 				numWeight = skinOps.GetVertexWeightCount skinMod vertNo
-				if numWeight > 4 then (
-					--スキンウェイトの数が4を超えています。
-					numWeight = 4
-				)
+				allWeights = #()
+				allBones = #()
+				sumWeight = 0.0
 				for skinIndex = 1 to numWeight do (
-					skinWeight[skinIndex] = skinOps.GetVertexWeight skinMod vertNo skinIndex
-					sysytemBoneIndex = skinOps.GetVertexWeightBoneID skinMod vertNo skinIndex
-					--第三引数は0でいいのかどうかか不明。
-					--なにか問題が起きたら1にしてみよう。
-					boneName = skinOps.GetBoneName skinMod sysytemBoneIndex 0
-					boneNo = GetBoneIndex boneName
-					indices[skinIndex] = boneNo
+					w = skinOps.GetVertexWeight skinMod vertNo skinIndex
+					if w > 0.0 then (
+						sysytemBoneIndex = skinOps.GetVertexWeightBoneID skinMod vertNo skinIndex
+						boneName = skinOps.GetBoneName skinMod sysytemBoneIndex 0
+						boneNo = GetBoneIndex boneName
+						--GetBoneIndexは見つからない場合、整数以外の値を返す。
+						if classof boneNo == Integer then (
+							append allWeights w
+							append allBones boneNo
+						)
+					)
 				)
-				--スキンウェイトが4以上なら正規化する？
+				--ウェイトの降順に並べ替える。
+				for i = 1 to allWeights.count - 1 do (
+					for j = 1 to allWeights.count - i do (
+						if allWeights[j] < allWeights[j + 1] then (
+							tmpWeight = allWeights[j]
+							allWeights[j] = allWeights[j + 1]
+							allWeights[j + 1] = tmpWeight
+							tmpBone = allBones[j]
+							allBones[j] = allBones[j + 1]
+							allBones[j + 1] = tmpBone
+						)
+					)
+				)
+				if allWeights.count > 4 then (
+					allWeights.count = 4
+					allBones.count = 4
+				)
+				for i = 1 to allWeights.count do (
+					sumWeight += allWeights[i]
+				)
+				if allWeights.count > 0 and sumWeight > 0.0 then (
+					for i = 1 to allWeights.count do (
+						skinWeight[i] = allWeights[i] / sumWeight
+						indices[i] = allBones[i]
+					)
+					--未使用スロットはウェイト0にし、インデックスは有効値にしておく。
+					for i = allWeights.count + 1 to 4 do (
+						skinWeight[i] = 0.0
+						indices[i] = allBones[1]
+					)
+				)else(
+					--全ウェイトが0の頂点。最も近いボーンにウェイト1.0で割り当てる。
+					nearBoneNo = GetNearestBoneIndex skinMod pos invTrans
+					for i = 1 to 4 do (
+						skinWeight[i] = 0.0
+						indices[i] = nearBoneNo
+					)
+					skinWeight[1] = 1.0
+				)
 			)	
 			--頂点作成
 			v = vertex pos:pos normal:normal weights:skinWeight indices:indices

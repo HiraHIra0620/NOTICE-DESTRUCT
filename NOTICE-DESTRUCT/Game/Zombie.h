@@ -15,11 +15,39 @@ public:
 		m_position = position;
 	}
 
-	const char* GetModelFilePath() override {
-
+	const char* GetModelFilePath() override 
+	{
 		return "Assets/modelData/Enemy_Folder/Enemy.tkm";
 	}
 	
+	AnimationClip* GetAnimationClip() override
+	{
+		return m_animClips;
+	}
+
+	const int* GetEnAnimation()
+	{
+		return &m_numAnimation;
+	}
+
+	const char* GetAnimationFilePath(EnAnimationClip fileNumber) override
+	{
+		switch (fileNumber)
+		{
+		case enAnimationClip_idle:
+			return "Assets/animData/zombieIdle.tka";
+			break;
+
+		case enAnimationClip_Run:
+			return "Assets/animData/zombieRun.tka";
+			break;
+		}
+	}
+
+	
+
+	const int m_numAnimation = enAnimationClip_Num;
+
 	void OnDead() override;
 };
 
