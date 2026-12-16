@@ -6,6 +6,9 @@
 /// <summary>
 /// 敵の共通機能
 /// </summary>
+
+class SEManager;
+
 class EnemyBase:public IGameObject
 {
 public:
@@ -67,9 +70,10 @@ public:
 	}
 	
 	enum EnAnimationClip {
-		enAnimationClip_idle,	//待機アニメーション。
-		enAnimationClip_Run,
-		enAnimationClip_Num,	//アニメーションクリップの数。
+		enAnimationClip_idle,	// 待機アニメーション。
+		enAnimationClip_Run,    // 走るアニメーション
+		enAnimationClip_Dying,  // 死亡アニメーション
+		enAnimationClip_Num,	// アニメーションクリップの数。
 	};
 
 	virtual const char* GetModelFilePath() = 0; // モデルのファイルパスを渡す
@@ -83,12 +87,15 @@ public:
 	virtual void OnDead() = 0; // 死んだときの処理
 	virtual bool OnStart() = 0;// 個別の初期化
 	
+	SEManager* m_seManager = nullptr;               // 効果音。
+	SoundSource* m_breathSE = nullptr;
 
-	AnimationClip m_animClips[enAnimationClip_Num];		//アニメーションクリップ。
-	ModelRender m_modelRender;               // モデルレンダー
-	PhysicsGhostObject m_physicsGhostObject; // ゴーストオブジェクト。
+	AnimationClip m_animClips[enAnimationClip_Num];	//アニメーションクリップ。
+	ModelRender m_modelRender;                      // モデルレンダー
+	PhysicsGhostObject m_physicsGhostObject;        // ゴーストオブジェクト。
 	Quaternion m_rotation;
 	Vector3 m_position;
+	Vector3 m_scale;
 
 protected:
 	

@@ -33,6 +33,11 @@ namespace nsK2EngineLow {
 		/// 開放。デストラクタから自動的に呼ばれます。明示的に開放を行いたい場合は使用して下さい。
 		/// </summary>
 		void Release();
+		// 再生終了時に自動削除するか設定。
+		void SetAutoDelete(bool isAutoDelete)
+		{
+			m_isAutoDelete = isAutoDelete;
+		}
 		/// <summary>
 		/// 再生。
 		/// ループフラグをfalseにした場合はワンショット再生になります。
@@ -189,5 +194,7 @@ namespace nsK2EngineLow {
 		X3DAUDIO_DSP_SETTINGS			m_dspSettings;
 		bool							m_isSetPositionFirst = true;	//一番最初のsetPosition?
 		bool							m_isAvailable = false;			//インスタンスが利用可能？
+
+		bool m_isAutoDelete = true;                                     // 再生終了時に自動削除するか。
 	};
 }

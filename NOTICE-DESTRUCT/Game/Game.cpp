@@ -6,14 +6,15 @@
 #include "ItmeManager.h"
 #include "RevolverUI.h"
 #include "Stage.h"
-#include "GroundItme.h"]
+#include "GroundItme.h"
 #include "Ammo.h"
 #include "Zombie.h"
 #include "Door.h"
 #include "Switch.h"
+#include "SEManager.h"
 
 /// <summary>
-/// 砂嵐のスプライト
+/// 砂嵐�EスプライチE
 /// </summary>
 const char* staticFiles[3] =
 {
@@ -26,6 +27,7 @@ const char* staticFiles[3] =
 bool Game::Start()
 {
 	m_gameState = enGameState::Title;
+	m_seManager = NewGO<SEManager>(0, "seManager");
 
 	m_modelRender.Init("Assets/modelData/TestObject.tkm");
 	m_startSprite.Init("Assets/modelData/UI_Folder/Title.DDS",1000.0f,1100.0f);
@@ -51,6 +53,8 @@ bool Game::Start()
 		m_staticSprite[i].Update();
 	}
 
+	m_seManager = FindGO<SEManager>("seManager");
+
 	return true;
 }
 
@@ -61,7 +65,6 @@ void Game::Update()
 	{
 	case enGameState::Title:
 		UpdateTitle();
-		
 		break;
 		
 	case enGameState::InGame:
@@ -93,7 +96,7 @@ void Game::UpdateTitle()
 		Vector3(3.5f, 2.0f, 1.0f)
 	);
 
-	// 上入力
+	// 上�E劁E
 	if (g_pad[0]->IsTrigger(enButtonUp))
 	{
 		m_titleSelectedIndex--;
@@ -104,7 +107,7 @@ void Game::UpdateTitle()
 		}
 	}
 
-	// 下入力
+	// 下�E劁E
 	if (g_pad[0]->IsTrigger(enButtonDown))
 	{
 		m_titleSelectedIndex++;
@@ -144,10 +147,10 @@ void Game::UpdateTitle()
 void Game::InStartGame()
 {
 	///
-	/// ゲーム開始時の初期化
+	/// ゲーム開始時の初期匁E
 	/// 
 
-	// 演出の順番を初期化
+	// 演�Eの頁E��を�E期化
 	m_gameOverPhase = enGameOverPhase::Jumpscare;
 	
 	
@@ -173,26 +176,14 @@ void Game::InStartGame()
 		m_ammo[i]->SetPosition(Vector3(2000.0f + 2000 * i, 0.0f, 0.0f));
 	}
 
-	m_player = NewGO<Player>(0, "player");
-	m_player->SetPosition(
-		Vector3(0.0f, 0.0f, 7000.0f)
-	);
-
-	m_enemyBase = NewGO<Zombie>(0, "zombie");
-	m_enemyBase->SetNaviMesh(&m_stage->GetNaviMesh());
-	m_enemyBase->SetPosition(
-		Vector3(7000.0f, 0.0f, 6000.0f)
-	);
-
-
-	//レベルを構築する。
+	//レベルを構築する、E
 	m_levelRender.Init("Assets/level/MainLevel.tkl", [&](LevelObjectData& objData) {
 
 		if (objData.ForwardMatchName(L"Door") == true) {
 
 			auto door = NewGO<Door>(0,"door");
 
-			//配置座標、スケール、回転を取得する。
+			//配置座標、スケール、回転を取得する、E
 			for (int i = 0; i < 3; i++)
 			{
 				door->m_position[i] = objData.position;
@@ -201,12 +192,12 @@ void Game::InStartGame()
 			door->m_scale = objData.scale;
 			door->m_rotation = objData.rotation;
 			
-			//後で削除するために、プッシュしておく。
+			//��ō폜���邽�߂ɁA�v�b�V�����Ă����B
 			m_doors.push_back(door);
 
 			door->SetNumber(objData.number);
 
-			//trueにすると、レベルの方でモデルが読み込まれない。
+			//true�ɂ���ƁA���x���̕��Ń��f�����ǂݍ��܂�Ȃ��B
 			return true;
 		}
 		else if (objData.ForwardMatchName(L"ControlDevic") == true) {
@@ -217,57 +208,84 @@ void Game::InStartGame()
 			sw->m_scale = objData.scale;
 			sw->m_rotation = objData.rotation;
 
-			//後で削除するために、プッシュしておく。
+			//後で削除するために、�EチE��ュしておく、E
 			m_switchs.push_back(sw);
 
 			sw->SetNumber(objData.number);
 
-			//trueにすると、レベルの方でモデルが読み込まれない。
+			//true�ɂ���ƁA���x���̕��Ń��f�����ǂݍ��܂�Ȃ��B
+			return true;
+		}
+		else if (objData.EqualObjectName(L"Player") == true)
+		{
+			auto player = NewGO<Player>(0, "player");
+
+			player->m_position = objData.position;
+			player->m_rotation = objData.rotation;
+			m_player = player;
+
+			return true;
+		}
+		else if (objData.EqualObjectName(L"Enemy") == true || objData.EqualObjectName(L"Zombie") == true)
+		{
+			// EnemyBaseは抽象クラスなので生�EできなぁE���E体クラス(Zombie)を生成する、E
+			auto zombie = NewGO<Zombie>(0, "zombie");
+
+			zombie->m_position = objData.position;
+			zombie->m_scale = objData.scale * 1.5f;
+			zombie->m_rotation = objData.rotation;
+			zombie->SetNaviMesh(&m_stage->GetNaviMesh());
+
+			m_enemyBase.push_back(zombie);
+
 			return true;
 		}
 		return true;
 		});
 
 	///
-	/// ライティング設定
+	/// ライチE��ング設宁E
 	///
 	
-	// IBLを設定。(現在はなし。)
+	// IBLを設定、E現在はなし、E
 	g_renderingEngine->DisableIBLTextureForAmbient();
 
-	// アンビエントライトを設定。
+	// アンビエントライトを設定、E
 	g_renderingEngine->SetAmbient(Vector3(0.000001f, 0.000001f, 0.000001f));
 
-	// ディレクションライトを設定。
+	// チE��レクションライトを設定、E
 	g_renderingEngine->SetDirectionLight(0, Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f));
 
 	m_player = FindGO<Player>("player");
 
-	//ポイントライトを作成する。
+	//ポイントライトを作�Eする、E
 	PointLight* pointLight = new PointLight;
 	pointLight->Init();
 	Vector3 pointLightPosition = m_player->GetPosition();
 	pointLightPosition.y += 100.0f;
-	//ポイントライトの座標を設定する。
+	//ポイントライト�E座標を設定する、E
 	pointLight->SetPosition(pointLightPosition);
 	m_pointLightList.push_back(pointLight);
 
 
-	//ポイントライトのパラメータを設定する。
-	//ポイントライトの色。
+	//ポイントライト�Eパラメータを設定する、E
+	//ポイントライト�E色、E
 	m_pointLightList[0]->SetColor(Vector3(0.005f, 0.005f, 0.005f));
-	//ポイントライトの影響範囲。
+	//ポイントライト�E影響篁E��、E
 	m_pointLightList[0]->SetRange(3500.0f);
-	//ポイントライトの減衰率。
+	//ポイントライト�E減衰玁E��E
 	m_pointLightList[0]->SetAffectPowParam(0.8f);
+
+	m_BGM = m_seManager->PlayLoopSE(1, m_player->GetPosition());
 }
 
 
 void Game::UpdateInGame()
 {
 	///
-	/// ゲーム中はオブジェクトのモデルを更新
-	/// 
+	/// ゲーム中はオブジェクト�EモチE��を更新
+	///
+	
 	Vector3 pointLightPosition = m_player->GetPosition();
 	pointLightPosition.y += 170.0f;
 
@@ -276,7 +294,9 @@ void Game::UpdateInGame()
 		pt->Update();
 	}
 
-	//クリア判定
+	m_seManager->UpdateLoopSEPosition(m_BGM, m_player->GetPosition());
+
+	//クリア判宁E
 	if (CheckClear())
 	{
 		ChangeGameState(enGameState::Clear);
@@ -284,7 +304,7 @@ void Game::UpdateInGame()
 		return;
 	}
 
-	// selectボタンでメニューを開く
+	// selectボタンでメニューを開ぁE
 	if (g_pad[0]->IsTrigger(enButtonSelect)){
 
 		ChangeGameState(enGameState::Menu);
@@ -328,7 +348,7 @@ void Game::UpdateClear()
 	// オブジェクト削除
 	ObjectDelete();
 
-	// タイトルに戻る
+	// タイトルに戻めE
 	ChangeGameState(enGameState::Title);
 }
 
@@ -347,7 +367,7 @@ void Game::UpdateGameOver()
 		break;
 
 	case enGameOverPhase::Static:
-		// 砂嵐
+		// 砂嵁E
 		UIStatic();
 		
 		break;
@@ -359,25 +379,25 @@ void Game::UpdateGameOver()
 		break;
 
 	case enGameOverPhase::OverMenu:
-		// ゲームオーバーメニュー
+		// ゲームオーバ�Eメニュー
 		OverMenu();
 			
 		break;
 	}
 
-	// タイトルに戻る
+	// タイトルに戻めE
 	//ChangeGameState(enGameState::Title);
 }
 
 
-// ジャンプスケアのカメラ演出
+// ジャンプスケアのカメラ演�E
 void Game::CameraJumpscare()
 {
 	
 }
 
 
-// 砂嵐演出
+// 砂嵐演�E
 void Game::UIStatic()
 {
 	float deltaTime = g_gameTime->GetFrameDeltaTime();
@@ -385,7 +405,7 @@ void Game::UIStatic()
 	m_gameOverTimer += deltaTime;
 	m_staticTimer += deltaTime;
 
-	// 0.05秒ごとに坐像を切り替える
+	// 0.05秒ごとに坐像を�Eり替える
 	if (m_staticTimer >= 0.05f)
 	{
 		m_staticTimer -= 0.05f;
@@ -398,18 +418,18 @@ void Game::UIStatic()
 		}
 	}
 
-	// 1秒かけて濃くする
+	// 1秒かけて濁E��する
 	m_staticAlpha = m_gameOverTimer;
 
-	// 不透明になったら
+	// 不透�Eになったら
 	if (m_staticAlpha > 1.0f)
 	{
-		// 次の処理へ
+		// 次の処琁E��
 		m_staticAlpha = 1.0f;
 		m_gameOverPhase = enGameOverPhase::Delete;
 	}
 
-	// 現在の画像だけ表示する
+	// ���݂̉摜�����\������
 	m_staticSprite[m_staticIndex].SetMulColor(
 		Vector4(1.0f, 1.0f, 1.0f, m_staticAlpha)
 	);
@@ -418,24 +438,38 @@ void Game::UIStatic()
 }  
 
 
-// オブジェクト削除
+// �I�u�W�F�N�g�폜
 void Game::ObjectDelete()
 {
-	// 敵を先に削除
-	DeleteGO(m_enemyBase);
-	m_enemyBase = nullptr;
+	m_seManager->StopAllSE();
+
+	// �G���ɍ폜
+	//�v�b�V�������I�u�W�F�N�g���폜���Ă����B
+	for (auto enemyBase : m_enemyBase)
+	{
+		DeleteGO(enemyBase);
+	}
+	for (auto door : m_doors)
+	{
+		DeleteGO(door);
+	}
+	for (auto sw : m_switchs)
+	{
+		DeleteGO(sw);
+	}
+	
 
 	DeleteGO(m_player);
 	m_player = nullptr;
 
-	// ポイントライトを削除
+	// �|�C���g���C�g���폜
 	for (auto pt : m_pointLightList)
 	{
 		delete pt;
 	}
 	m_pointLightList.clear();
 
-	// アイテム類を削除
+	// アイチE��類を削除
 	DeleteGO(m_itmeManager);
 	m_itmeManager = nullptr;
 
@@ -454,7 +488,7 @@ void Game::ObjectDelete()
 	DeleteGO(m_groundItme);
 	m_groundItme = nullptr;
 
-	// ステージ関連を削除
+	// スチE�Eジ関連を削除
 	DeleteGO(m_stage);
 	m_stage = nullptr;
 
@@ -466,14 +500,14 @@ void Game::ObjectDelete()
 }  
 
 
-// ゲームオーバー画面
+// ゲームオーバ�E画面
 void Game::OverMenu()
 {
 	m_selectFrame.SetScale(
 		Vector3(1.0f, 1.0f, 1.0f)
 	);
 
-	// 上入力
+	// 上�E劁E
 	if (g_pad[0]->IsTrigger(enButtonUp))
 	{
 		m_overMenuSelectedIndex--;
@@ -484,7 +518,7 @@ void Game::OverMenu()
 		}
 	}
 	
-	// 下入力
+	// 下�E劁E
 	if (g_pad[0]->IsTrigger(enButtonDown))
 	{
 		m_overMenuSelectedIndex++;
@@ -500,7 +534,7 @@ void Game::OverMenu()
 		m_menuPosition[m_overMenuSelectedIndex + 2]
 	);
 
-	// 決定ボタン
+	// 決定�Eタン
 	if (g_pad[0]->IsTrigger(enButtonB))
 	{
 		switch (m_overMenuSelectedIndex)

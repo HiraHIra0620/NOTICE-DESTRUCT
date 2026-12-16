@@ -2,6 +2,7 @@
 class Itme;
 class RevolverUI;
 class MainCamera;
+class SEManager;
 
 /// <summary>
 /// 現在手に持っているアイテム
@@ -43,8 +44,9 @@ public:
 	void Render(RenderContext& rc);
 
 	Itme* m_itme;
-	RevolverUI* m_revolverUI;
-	MainCamera* m_mainCamera;
+	RevolverUI* m_revolverUI =nullptr;
+	MainCamera* m_mainCamera = nullptr;
+	SEManager* m_seManager = nullptr;
 
 	PointLight* m_pointLight = new PointLight;
 

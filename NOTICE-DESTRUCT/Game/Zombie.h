@@ -37,14 +37,20 @@ public:
 		case enAnimationClip_idle:
 			return "Assets/animData/zombieIdle.tka";
 			break;
-
 		case enAnimationClip_Run:
 			return "Assets/animData/zombieRun.tka";
+			break;
+		case enAnimationClip_Dying:
+			return "Assets/animData/zombieDying.tka";
+			break;
+		default:
+			return "Assets/animData/zombieIdle.tka";
 			break;
 		}
 	}
 
 	
+	SoundSource* m_footstepSE = nullptr; // 足音
 
 	const int m_numAnimation = enAnimationClip_Num;
 

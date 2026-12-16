@@ -13,6 +13,7 @@ class EnemyBase;
 class Ammo;
 class Door;
 class Switch;
+class SEManager;
 
 /// <summary>
 /// ゲームの進行状態
@@ -71,15 +72,18 @@ public:
 	ItmeManager* m_itmeManager = nullptr;
 	RevolverUI* m_revolverUI = nullptr;
 	Stage* m_stage = nullptr;
-	EnemyBase* m_enemyBase = nullptr;
+	SEManager* m_seManager = nullptr;
+
 	Ammo* m_ammo[3] = { nullptr };
 	GroundItme* m_groundItme = nullptr;
+
+	SoundSource* m_BGM = nullptr;
 
 	LevelRender m_levelRender;				//レベルレンダー。
 
 	std::vector<Switch*> m_switchs;                 // ドア用スイッチ
 	std::vector<Door*> m_doors;                     // ドア
-
+	std::vector<EnemyBase*> m_enemyBase;
 	std::vector<PointLight*> m_pointLightList;			// ポイントライト。
 
 private:

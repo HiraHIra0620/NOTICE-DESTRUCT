@@ -24,6 +24,7 @@
     <ClCompile Include="Zombie.cpp" />
     <ClCompile Include="Switch.cpp" />
     <ClCompile Include="Door.cpp" />
+    <ClCompile Include="SEManager.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -44,6 +45,7 @@
     <ClInclude Include="Zombie.h" />
     <ClInclude Include="Switch.h" />
     <ClInclude Include="Door.h" />
+    <ClInclude Include="SEManager.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Game.rc" />

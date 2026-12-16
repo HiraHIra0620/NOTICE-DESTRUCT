@@ -8,6 +8,7 @@
 #include "Ammo.h"
 #include "Zombie.h"
 #include "Switch.h"
+#include "SEManager.h"
 
 bool ItmeManager::Start()
 {
@@ -202,10 +203,14 @@ void ItmeManager::RevolverMove()
 		{
 			// 弾が入ってる場合
 			// 発砲時光らせる。
+			// 発砲音を出す。
 			if (m_itme->m_chambers[m_itme->m_currentChamber] == ChamberState::Loaded) 
 			{
 				m_mainCamera->StartCameraShake(0.2f, 8.0f);
 				m_pointLight->SetColor(Vector3(0.5f, 0.1f, 0.0f));
+
+				m_seManager = FindGO<SEManager>("seManager");
+				m_seManager->PlaySE(4,m_itme->m_ItmePosition);
 			}
 		
 			// 弾を撃つ。（ダメージレイ）
@@ -221,6 +226,9 @@ void ItmeManager::RevolverMove()
 		// Lボタンでシリンダーを開く
 		if (g_pad[0]->IsTrigger(enButtonLB1))
 		{
+			m_seManager = FindGO<SEManager>("seManager");
+			m_seManager->PlaySE(8, m_itme->m_ItmePosition);
+
 			m_revolverUI->SetUIOpen(true);
 			m_revolverState = RevolverState::Load;
 		}
@@ -239,22 +247,26 @@ void ItmeManager::RevolverMove()
 		// Lボタンでシリンダーを閉じる
 		if (g_pad[0]->IsTrigger(enButtonLB1))
 		{
+			m_seManager = FindGO<SEManager>("seManager");
+			m_seManager->PlaySE(8, m_itme->m_ItmePosition);
+
 			m_revolverUI->SetUIOpen(false);
 			m_revolverState = RevolverState::None;
 		}
 		
 		CommandSelection();
-
 		break;
 
 	//薬莢排出時
 	case RevolverState::Eject:
 		m_itme->ItmePosition(20.0f, 15.0f, 60.0f);
 
+		m_seManager = FindGO<SEManager>("seManager");
+		m_seManager->PlaySE(6, m_itme->m_ItmePosition);
+
 		m_itme->EnjectCasing();
 
 		m_revolverState = RevolverState::Load;
-
 		break;
 	}
 	m_revolverUI->CommandCollar(m_selectCommand);
@@ -338,6 +350,8 @@ void ItmeManager::CommandSelection()
 				// 装填に成功した場合だけ弾数を減らす
 				if (m_itme->LoadBullet(i))
 				{
+					m_seManager->PlaySE(7, m_itme->m_ItmePosition);
+
 					m_stockAmmo--;
 
 					m_selectCommand = rand() % 4;

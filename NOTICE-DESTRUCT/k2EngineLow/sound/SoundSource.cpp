@@ -117,8 +117,10 @@ namespace nsK2EngineLow {
 				Play(m_isLoop);
 			}
 			else {
-				DeleteGO(this);
-				Remove3DSound();
+				if (m_isAutoDelete) {
+					DeleteGO(this);
+					Remove3DSound();
+				}
 			}
 		}
 	}

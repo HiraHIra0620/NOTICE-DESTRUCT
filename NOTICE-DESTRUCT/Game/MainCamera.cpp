@@ -18,7 +18,6 @@ bool MainCamera::Start()
 
 void MainCamera::Update()
 {
-	m_player = FindGO<Player>("player");
 
 	if (m_isJumpscareCamera)
 	{
@@ -121,7 +120,7 @@ void MainCamera::StartJumpscareCamera(const Vector3& enemyPosition, Quaternion& 
 
 	// エネミーの顔の位置
 	m_jumpscareTarget = enemyPosition;
-	m_jumpscareTarget.y += 250.0f;
+	m_jumpscareTarget.y += 350.0f;
 
 	// エネミーの正面方向を取得
 	Vector3 forward = Vector3::AxisZ;
@@ -129,7 +128,7 @@ void MainCamera::StartJumpscareCamera(const Vector3& enemyPosition, Quaternion& 
 
 	// 正面方向にカメラを配置
 	m_jumpscareCameraPosition =
-		m_jumpscareTarget + forward * 100.0f;
+		m_jumpscareTarget + forward * 150.0f;
 }
 
 void MainCamera::UpdateJumpscareCamera()

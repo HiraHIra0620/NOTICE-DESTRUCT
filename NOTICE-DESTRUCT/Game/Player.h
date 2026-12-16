@@ -1,4 +1,6 @@
 #pragma once
+class SEManager;
+
 class Player:public IGameObject
 {
 public:
@@ -12,6 +14,8 @@ public:
 	void SetPosition(Vector3);
 	Vector3 GetPosition()const;
 
+	SEManager* m_seManager = nullptr;
+	SoundSource* m_footstepSE = nullptr;
 
 	ModelRender m_modelRender;
 	CharacterController characterController;  //キャラクターコントローラー。

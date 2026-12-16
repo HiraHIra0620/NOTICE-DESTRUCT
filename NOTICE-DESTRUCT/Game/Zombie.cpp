@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "Zombie.h"
 #include "Player.h"
-
+#include "SEManager.h"
 /// 
 /// 敵1の設定
 ///
@@ -17,14 +17,6 @@ namespace
 
 bool Zombie::OnStart()
 {
-	//アニメーションクリップのロード。
-	//m_animClips[enAnimationClip_idle].Load("Assets/animData/zombieIdle.tka");
-	
-	//ループフラグを設定する。<-走りアニメーションはループフラグを設定していないので
-	//ワンショット再生で停止する。
-	//m_animClips[enAnimationClip_idle].SetLoopFlag(true);
-
-
 	// 体力設定
 	m_hp = ENEMY_HP;
 	
@@ -40,6 +32,9 @@ bool Zombie::OnStart()
 	// 3秒間追跡を続ける
 	SetLostSightTime(3.0f);
 
+	m_seManager = FindGO<SEManager>("seManager");
+	m_breathSE = m_seManager->PlayLoopSE(0, m_position);
+
 	return true;
 }
 
@@ -47,14 +42,44 @@ void Zombie::Update()
 {
 	if (m_isDead)
 	{
+		m_modelRender.PlayAnimation(enAnimationClip_Dying, 0.2f);
+	}
+	else if (!m_isChasing)
+	{
+		m_modelRender.PlayAnimation(enAnimationClip_idle, 0.2f);
+	}
+	else if (m_isChasing)
+	{
+		m_modelRender.PlayAnimation(enAnimationClip_Run, 0.2f);
+	}
+
+	UpdateCommon();
+	
+	if (m_breathSE != nullptr && m_seManager != nullptr)
+	{
+		m_seManager->UpdateLoopSEPosition(m_breathSE, m_position);
+	}
+
+	if (m_isDead)
+	{
+		if (m_breathSE != nullptr && m_seManager != nullptr)
+		{
+			m_seManager->StopLoopSE(m_breathSE);
+			m_seManager->StopLoopSE(m_footstepSE);
+
+			m_footstepSE = nullptr;
+		}
+
 		if (m_isDeathAnimationFinished && !IsInScreen())
 		{
+			m_physicsGhostObject.Release();
 			DeleteGO(this);
 		}
 		return;
 	}
 
-	UpdateCommon();
+
+	
 
 	if (m_isJumscareStarted) return;
 
@@ -75,7 +100,6 @@ void Zombie::Update()
 
 	if (!m_isChasing)
 	{
-		m_modelRender.PlayAnimation(enAnimationClip_idle, 0.2f); 
 		return;
 	}
 		
@@ -93,11 +117,36 @@ void Zombie::Update()
 	// 経路に沿って移動
 	MoveAlongPath(MOVE_SPEED);
 
-	m_modelRender.PlayAnimation(enAnimationClip_Run, 0.2f);
+
+	// 足音の再生・停止
+	if (m_seManager != nullptr)
+	{
+		if (m_isPathCreated)
+		{
+			if (m_footstepSE == nullptr)
+			{
+				m_footstepSE = m_seManager->PlayLoopSE(10, m_position);
+			}
+			else
+			{
+				m_seManager->UpdateLoopSEPosition(m_footstepSE, m_position);
+			}
+		}
+		else
+		{
+			if (m_footstepSE != nullptr)
+			{
+				m_seManager->StopLoopSE(m_footstepSE);
+				m_footstepSE = nullptr;
+			}
+		}
+	}
 }
 
 
 void Zombie::OnDead()
 {
+	
+	
 	m_isDeathAnimationFinished = true;
 }

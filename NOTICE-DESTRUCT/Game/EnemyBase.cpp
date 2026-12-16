@@ -3,11 +3,12 @@
 #include "Game.h"
 #include "Player.h"
 #include "MainCamera.h"
+#include "SEManager.h"
+
 #include <cmath>
 
 bool EnemyBase::Start()
 {
-	m_animClips[*GetEnAnimation()];
 
 	//待機アニメーションクリップのロード。
 	m_animClips[enAnimationClip_idle].Load(GetAnimationFilePath(enAnimationClip_idle));
@@ -21,6 +22,11 @@ bool EnemyBase::Start()
 	//ループフラグを設定する。
 	m_animClips[enAnimationClip_Run].SetLoopFlag(true);
 
+	//死亡アニメーションクリップのロード。
+	m_animClips[enAnimationClip_Dying].Load(GetAnimationFilePath(enAnimationClip_Dying));
+
+	//ループフラグを設定する。
+	m_animClips[enAnimationClip_Dying].SetLoopFlag(false);
 
 	m_modelRender.Init(GetModelFilePath(),GetAnimationClip(), *GetEnAnimation(), enModelUpAxisZ);
 	m_physicsGhostObject.CreateBox(m_position, m_rotation, Vector3(100.0f, 300.0f, 100.0f));
@@ -81,6 +87,7 @@ void EnemyBase::UpdateCommon()
 	// モデル更新
 	m_modelRender.SetRotation(m_rotation);
 	m_modelRender.SetPosition(m_position);
+	m_modelRender.SetScale(m_scale);
 	m_modelRender.Update();
 }
 
@@ -338,7 +345,14 @@ void EnemyBase::StartJumpscare()
 
 	// ジャンプスケア処理
 	MainCamera* camera = FindGO<MainCamera>("mainCamera");
+	
+	m_seManager->StopLoopSE(m_breathSE);
+	m_breathSE = nullptr;
 
+	m_seManager = FindGO<SEManager>("seManager");
+	m_seManager->PlaySE(3, m_position,7000.0f);
+	m_seManager->PlaySE(5, m_position,7000.0f);
+	
 	if (camera != nullptr)
 	{
 		camera->StartJumpscareCamera(m_position,m_rotation);
@@ -348,6 +362,7 @@ void EnemyBase::StartJumpscare()
 	// ゲームオーバ処理
 	Game* game = FindGO<Game>("game");
 	game->ChangeGameState(enGameState::GameOver);
+
 }
 
 
