@@ -34,6 +34,9 @@ bool Game::Start()
 
 	m_modelRender.Init("Assets/modelData/TestObject.tkm");
 	m_startSprite.Init("Assets/modelData/UI_Folder/Title.DDS", 1000.0f, 1100.0f);
+	m_instructionSprite.Init("Assets/modelData/UI_Folder/CONSTANT.DDS", 1180.0f, 620.0f);
+	m_instructionSprite.SetPosition(Vector3(420.0f, 200.0f, 0.0f));
+	m_instructionSprite.Update();
 	m_overMenuSprite.Init("Assets/modelData/UI_Folder/GameOver.DDS", 1100.0f, 1000.0f);
 	m_selectFrame.Init("Assets/modelData/UI_Folder/Select.DDS", 500.0f, 500.0f);
 	m_blackBoard.Init("Assets/modelData/UI_Folder/Blackboard.DDS", 4000.0f, 2000.0f);
@@ -139,7 +142,7 @@ void Game::UpdateTitle()
 	// 選択枠の位置を更新
 	m_selectFrame.SetPosition(m_menuPosition[m_titleSelectedIndex]);
 
-	if (g_pad[0]->IsTrigger(enButtonB))
+	if (g_pad[0]->IsTrigger(enButtonB) || g_pad[0]->IsTrigger(enButtonA))
 	{
 		if (m_titleSelectedIndex == 0)
 		{
@@ -148,12 +151,14 @@ void Game::UpdateTitle()
 		}
 		else if (m_titleSelectedIndex == 1)
 		{
-			// 説明表示は未実装
+			// 操作説明画像の表示/非表示を切り替え
+			m_showInstructionImage = !m_showInstructionImage;
 		}
 	}
 
 	m_blackBoard.Update();
 	m_startSprite.Update();
+	m_instructionSprite.Update();
 	m_selectFrame.Update();
 }
 
@@ -761,6 +766,11 @@ void Game::Render(RenderContext& rc)
 	{
 		m_blackBoard.Draw(rc);
 		m_startSprite.Draw(rc);
+		if (m_showInstructionImage)
+		{
+			m_instructionSprite.Draw(rc);
+		}
+
 		m_selectFrame.Draw(rc);
 	}
 

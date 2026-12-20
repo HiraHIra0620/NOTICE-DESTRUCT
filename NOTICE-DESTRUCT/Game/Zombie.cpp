@@ -9,6 +9,7 @@
 namespace
 {
 	int   ENEMY_HP      = 3;        // ‘Ì—Í
+
 	float MOVE_SPEED    = 770.0;    // ’ÇÕŽž‚ÌˆÚ“®‘¬“x
 	float WANDER_SPEED  = 520.0f;   // œpœjŽž‚ÌˆÚ“®‘¬“x
 	float SIGHT_TIME    = 25.0f;     // Œ©Ž¸‚Á‚Ä‚©‚ç‚Ì’ÇÕŽžŠÔ

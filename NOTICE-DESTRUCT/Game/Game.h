@@ -115,6 +115,8 @@ private:
 
 	// タイトル用
 	SpriteRender m_startSprite; //メニュー枠
+	SpriteRender m_instructionSprite; // タイトルの操作説明画像
+	bool m_showInstructionImage = false; // 操作説明画像の表示状態
 
 	// UI砂嵐
 	SpriteRender m_staticSprite[3]; //砂嵐
