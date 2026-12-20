@@ -4,10 +4,11 @@
 #include "AI/PathFinding/PathFinding.h"
 
 /// <summary>
-/// æ•µã®å…±é€šæ©Ÿèƒ½
+/// “G‚Ì‹¤’Ê‹@”\
 /// </summary>
 
 class SEManager;
+class Player;
 
 class EnemyBase:public IGameObject
 {
@@ -19,7 +20,7 @@ public:
 	virtual void Update();
 	void Render(RenderContext& rc);
 
-	// å…±é€šã®æ›´æ–°å‡¦ç†
+	// ‹¤’Ê‚ÌXVˆ—
 	void UpdateCommon();
 
 	virtual void SetPosition(const Vector3& position)
@@ -27,13 +28,13 @@ public:
 		m_position = position;
 	}
 
-	// æ­»äº¡å‡¦ç†
+	// €–S”»’è
 	bool IsDead() const
 	{
 		return m_isDead;
 	}
 
-	// è¦–è¦šè¨­å®šã‚’å¤‰æ›´
+	// ‹ŠEİ’è‚ğ•ÏX
 	void SetVision(
 		float distance,
 		float angle,
@@ -45,94 +46,100 @@ public:
 		m_eyeHeight = eyeHeight;
 	}
 
-	// è¦–è¦šã‚’æœ‰åŠ¹ãƒ»ç„¡åŠ¹ã«ã™ã‚‹
+	// ‹ŠE‚ğ—LŒøE–³Œø‚É‚·‚é
 	void SetUseVision(bool useVision)
 	{
 		m_useVision = useVision;
 	}
 
-	// ç™ºè¦‹çŠ¶æ…‹ã‚’å–å¾—
+	// ”­Œ©ó‘Ô‚ğæ“¾
 	bool IsPlayerDetected() const
 	{
 		return m_canSeePlayer;
 	}
 
-	// è¿½è·¡æ™‚é–“ã®è¨­å®šå¤‰æ›´
+	// ’ÇÕŠúŠÔ‚Ìİ’è•ÏX
 	void SetLostSightTime(float time)
 	{
 		m_lostSightLimit = time;
 	}
 
-	// ãƒŠãƒ“ãƒ¡ãƒƒã‚·ãƒ¥ã‚’å–å¾—
+	// ƒiƒrƒƒbƒVƒ…‚ğæ“¾
 	void SetNaviMesh(const nsAI::NaviMesh* naviMesh)
 	{
 		m_naviMesh = naviMesh;
 	}
 	
 	enum EnAnimationClip {
-		enAnimationClip_idle,	// å¾…æ©Ÿã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã€‚
-		enAnimationClip_Run,    // èµ°ã‚‹ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³
-		enAnimationClip_Dying,  // æ­»äº¡ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³
-		enAnimationClip_Num,	// ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—ã®æ•°ã€‚
+		enAnimationClip_idle,	// ‘Ò‹@ƒAƒjƒ[ƒVƒ‡ƒ“B
+		enAnimationClip_Run,    // ‘–‚éƒAƒjƒ[ƒVƒ‡ƒ“
+		enAnimationClip_Dying,  // €–SƒAƒjƒ[ƒVƒ‡ƒ“
+		enAnimationClip_Num,	// ƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒv‚Ì”B
 	};
 
-	virtual const char* GetModelFilePath() = 0; // ãƒ¢ãƒ‡ãƒ«ã®ãƒ•ã‚¡ã‚¤ãƒ«ãƒ‘ã‚¹ã‚’æ¸¡ã™
-	virtual const char* GetAnimationFilePath(EnAnimationClip fileNumber) = 0; // ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã®ãƒ•ã‚¡ã‚¤ãƒ«ãƒ‘ã‚¹ã‚’æ¸¡ã™
-	virtual AnimationClip* GetAnimationClip() = 0; // ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—ã®ãƒ‘ã‚¹ã‚’æ¸¡ã™
-	virtual const int* GetEnAnimation() = 0;   // ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—æ•°ã®ãƒ‘ã‚¹ã‚’æ¸¡ã™
+	virtual const char* GetModelFilePath() = 0; // ƒ‚ƒfƒ‹‚Ìƒtƒ@ƒCƒ‹ƒpƒX‚ğ“n‚·
+	virtual const char* GetAnimationFilePath(EnAnimationClip fileNumber) = 0; // ƒAƒjƒ[ƒVƒ‡ƒ“‚Ìƒtƒ@ƒCƒ‹ƒpƒX‚ğ“n‚·
+	virtual AnimationClip* GetAnimationClip() = 0; // ƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒv‚ÌƒpƒX‚ğ“n‚·
+	virtual const int* GetEnAnimation() = 0;   // ƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒv”‚ÌƒpƒX‚ğ“n‚·
 
-	virtual void TakeDamage(int); // ãƒ€ãƒ¡ãƒ¼ã‚¸å‡¦ç†
+	virtual void TakeDamage(int); // ƒ_ƒ[ƒWˆ—
 
-	void Attack(); // æ”»æ’ƒå‡¦ç†
-	virtual void OnDead() = 0; // æ­»ã‚“ã ã¨ãã®å‡¦ç†
-	virtual bool OnStart() = 0;// å€‹åˆ¥ã®åˆæœŸåŒ–
+	void Attack(); // UŒ‚ˆ—
+	virtual void OnDead() = 0; // €‚ñ‚¾‚Æ‚«‚Ìˆ—
+	virtual bool OnStart() = 0;// ŒÂ•Ê‚Ì‰Šú‰»
 	
-	SEManager* m_seManager = nullptr;               // åŠ¹æœéŸ³ã€‚
+	SEManager* m_seManager = nullptr;               // ‘§Œ­‚¢B
 	SoundSource* m_breathSE = nullptr;
 
-	AnimationClip m_animClips[enAnimationClip_Num];	//ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—ã€‚
-	ModelRender m_modelRender;                      // ãƒ¢ãƒ‡ãƒ«ãƒ¬ãƒ³ãƒ€ãƒ¼
-	PhysicsGhostObject m_physicsGhostObject;        // ã‚´ãƒ¼ã‚¹ãƒˆã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã€‚
+	AnimationClip m_animClips[enAnimationClip_Num];	//ƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒvB
+	ModelRender m_modelRender;                      // ƒ‚ƒfƒ‹ƒŒƒ“ƒ_[
+	PhysicsGhostObject m_physicsGhostObject;        // ƒS[ƒXƒgƒIƒuƒWƒFƒNƒgB
 	Quaternion m_rotation;
 	Vector3 m_position;
-	Vector3 m_scale;
+	Vector3 m_scale = Vector3::One;
 
 protected:
 	
-	// è¦–è¦šé–¢é€£
-	float m_viewDistance = 1500.0f;                          // è¦–èªè·é›¢
-	float m_viewAngle = 100.0f;                              // è¦–é‡è§’
-	float m_eyeHeight = 100.0f;                              // ç›®ã®é«˜ã•
-	bool m_useVision = true;                                 // è¦–è¦šæœ‰åŠ¹ã®ã®ONã¨OF
-	bool m_canSeePlayer = false;                             // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’ç™ºè¦‹ã—ã¦ã„ã‚‹ã‹
-	bool CanSeePlayer();                                     // è¦–è¦šåˆ¤å®š
-	bool IsPlayerInViewRange(const Vector3& playerPosition); // è¦–é‡è§’ãƒ»è·é›¢ã®åˆ¤å®š
+	Player* m_player = nullptr;                              // ƒvƒŒƒCƒ„[QÆƒLƒƒƒbƒVƒ…(FindGO•p“xíŒ¸)
+	float m_visionCheckTimer = 0.0f;                         // ‹”F”»’è‚ÌŠÔˆø‚«—p
+
+	// ‹ŠEŠÖ˜A
+	float m_viewDistance = 1500.0f;                          // ‹”F‹——£
+	float m_viewAngle = 100.0f;                              // ‹–ìŠp
+	float m_eyeHeight = 100.0f;                              // –Ú‚Ì‚‚³
+	bool m_useVision = true;                                 // ‹ŠE—LŒø‚È‚Ì‚ğON‚ÅOF
+	bool m_canSeePlayer = false;                             // ƒvƒŒƒCƒ„[‚ğ”­Œ©‚µ‚Ä‚¢‚é‚©
+	bool CanSeePlayer();                                     // ‹ŠEˆ—
+	bool IsPlayerInViewRange(const Vector3& playerPosition); // ‹–ìŠpE‹——£‚Ì”»’è
 	
-	// è¿½è·¡é–¢é€£
-	bool m_isChasing = false;                                // è¿½è·¡ä¸­ã‹
-	float m_lostSightTimer = 0.0f;                           // è¦‹å¤±ã£ã¦ã‹ã‚‰ã®çµŒéæ™‚é–“
-	float m_lostSightLimit = 3.0f;                           // è¦‹å¤±ã£ã¦ã‹ã‚‰ã®è¿½è·¡ã‚’ã¤ç¶šã‘ã‚‹æ™‚é–“
-	Vector3 m_lastKnowPosition;                              // æœ€å¾Œã«è¦‹ãŸãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®ä½ç½®
-	void UpdateChase();                                      // è¿½è·¡å‡¦ç†
+	// ’ÇÕŠÖ˜A
+	bool m_isChasing = false;                                // ’ÇÕó‘Ô
+	float m_lostSightTimer = 0.0f;                           // Œ©¸‚Á‚Ä‚©‚ç‚ÌŒo‰ßŠÔ
+	float m_lostSightLimit = 3.0f;                           // Œ©¸‚Á‚Ä‚©‚ç‚Ì’ÇÕ‚ğˆÛ‚·‚éŠÔ
+	Vector3 m_lastKnowPosition;                              // ÅŒã‚ÉŒ©‚½ƒvƒŒƒCƒ„[‚ÌˆÊ’u
+	void UpdateChase();                                      // ’ÇÕŠÇ—
 
-	// ã‚¸ãƒ£ãƒ³ãƒ—ã‚¹ã‚±ã‚¢é–¢é€£
-	bool m_isJumscareStarted = false;                        // é–‹å§‹ã—ã¦ã„ã‚‹ã‹
-	void StartJumpscare();                                   // ã‚¸ãƒ£ãƒ³ãƒ—ã‚¹ã‚±ã‚¢ã®é–‹å§‹å‡¦ç†
+	// ƒWƒƒƒ“ƒvƒXƒPƒAŠÖ˜A
+	bool m_isJumscareStarted = false;                        // ŠJn‚µ‚Ä‚¢‚é‚©
+	void StartJumpscare();                                   // ƒWƒƒƒ“ƒvƒXƒPƒA‚ÌŠJnˆ—
 
-	// ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹é–¢é€£
-	int m_hp = 1;                                            // ä½“åŠ›
-	bool m_isDead = false;                                   // æ­»ã‚“ã§ã„ã‚‹ã‹
-	bool m_isDeathAnimationFinished = false;                 // æ­»äº¡ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³å†ç”Ÿã•ã‚Œã¦ã„ã‚‹ã‹ã€‚
-	bool IsInScreen() const;                                 // ç”»é¢å¤–ã‹
+	// ƒXƒe[ƒ^ƒXŠÖ˜A
+	int m_hp = 1;                                            // ‘Ì—Í
+	bool m_isDead = false;                                   // €–S‚µ‚Ä‚é‚©
+	bool m_isDeathAnimationFinished = false;                 // €–SƒAƒjƒ[ƒVƒ‡ƒ“Ä¶‚³‚ê‚Ä‚é‚©B
+	bool IsInScreen() const;                                 // ‰æ–ÊŠO‚©
 
-	// çµŒè·¯æ¢ç´¢ãƒ»ç§»å‹•é–¢é€£
+	// Œo˜H’TõEˆÚ“®ŠÖ˜A
 	const nsAI::NaviMesh* m_naviMesh = nullptr;
-	nsAI::Path m_path;                // ç§»å‹•çµŒè·¯
-	nsAI::PathFinding m_pathFinding;  // çµŒè·¯æ¢ç´¢é ˜åŸŸ
-	Vector3 m_lastPathTargetPosition; // å‰å›ã®ç›®æ¨™ä½ç½®
-	bool m_isPathCreated = false;     // çµŒè·¯ã‚’ä½œæˆæ¸ˆã¿ã‹ã©ã†ã‹
-	// çµŒè·¯é–¢é€£
+	nsAI::Path m_path;                // ˆÚ“®Œo˜H
+	nsAI::PathFinding m_pathFinding;  // Œo˜H’Tõ‚ÌŠí
+	Vector3 m_lastPathTargetPosition; // ‘O‰ñ‚Ì–Ú•WˆÊ’u
+	bool m_isPathCreated = false;     // Œo˜H‚ªì¬Ï‚İ‚©‚Ç‚¤‚©
+	float m_pathUpdateTimer = 0.0f;   // Œo˜HÄ’Tõ‚ÌŠÔˆø‚«—p
+	// Œo˜HŠÖ˜A
 	void UpdatePath();
+	// w’èƒ^[ƒQƒbƒg‚Ö‚ÌŒo˜HXViœpœj‚Å‚àg—pj
+	bool UpdatePathToTarget(const Vector3& target, bool forceRepath = false, float repathDistance = 150.0f, float repathInterval = 0.25f);
 	void MoveAlongPath(float moveSpeed);
+	void ClearPath() { m_isPathCreated = false; }
 };
-

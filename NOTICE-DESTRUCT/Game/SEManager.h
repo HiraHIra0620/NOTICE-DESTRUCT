@@ -1,4 +1,7 @@
 #pragma once
+
+class Player;
+
 class SEManager:public IGameObject
 {
 public:
@@ -12,13 +15,15 @@ public:
     float CalculateVolume(
         const Vector3& soundPosition,
         const Vector3& playerPosition,
-        float maxDistance
+        float maxDistance,
+        float baseVolume
     );
 
     SoundSource* PlaySE(
         int soundNumber,
         const Vector3& soundPosition,
-        float maxDistance = 1000.0f
+        float maxDistance = 1000.0f,
+        float baseVolume = 1.0f
     );
 
     void StopSE(SoundSource* soundSource);
@@ -26,7 +31,8 @@ public:
     SoundSource* PlayLoopSE(
         int soundNumber,
         const Vector3& soundPosition,
-        float maxDistance = 1000.0f
+        float maxDistance = 1000.0f,
+        float baseVolume = 1.0f
     );
 
     void UpdateLoopSEPosition(
@@ -40,14 +46,18 @@ public:
     {
         SoundSource* soundSource = nullptr;
         float maxDistance = 1000.0f;
+        float baseVolume = 1.0f;
     };
 
-    // é€šå¸¸SEã®ç®¡ç†ãƒªã‚¹ãƒˆ
+    // ’ÊíSE‚ÌŠÇ—ƒŠƒXƒg
     std::vector<SEData> m_oneShotSEList;
 
-    // ã™ã¹ã¦ã®SEã‚’åœæ­¢
+    // ‚·‚×‚Ä‚ÌSE‚ğ’â~
     void StopAllSE();
 
     std::vector<SEData> m_seList;
-};
 
+private:
+    Player* m_player = nullptr;
+    float m_playerCacheTimer = 0.0f;
+};

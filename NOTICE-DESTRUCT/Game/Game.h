@@ -16,26 +16,27 @@ class Switch;
 class SEManager;
 
 /// <summary>
-/// ã‚²ãƒ¼ãƒ ã®é€²è¡ŒçŠ¶æ…‹
+/// ƒQ[ƒ€‚Ìisó‘Ô
 /// </summary>
 enum class enGameState
 {
-	Title,   // ã‚¿ã‚¤ãƒˆãƒ«
-	InGame,  // ã‚²ãƒ¼ãƒ ä¸­
-	Menu,    // ãƒ¡ãƒ‹ãƒ¥ãƒ¼ç”»é¢
-	Clear,   // ã‚²ãƒ¼ãƒ ã‚¯ãƒªã‚¢
-	GameOver // ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼
+	Title,    // ƒ^ƒCƒgƒ‹
+	Loading,  // ƒ[ƒh’†
+	InGame,   // ƒQ[ƒ€’†
+	Menu,     // ƒƒjƒ…[’†
+	Clear,    // ƒQ[ƒ€ƒNƒŠƒA
+	GameOver  // ƒQ[ƒ€ƒI[ƒo[
 };
 
 /// <summary>
-/// ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼ã®æ®µéšå‡¦ç†
+/// ƒQ[ƒ€ƒI[ƒo[‚Ì’iŠKŠÇ—
 /// </summary>
 enum class enGameOverPhase
 {
-	Jumpscare,  // ã‚¸ãƒ£ãƒ³ãƒ—ã‚¹ã‚±ã‚¢
-	Static,     // ç ‚åµæ¼”å‡º
-	Delete,     // ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆå‰Šé™¤
-	OverMenu        // ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼ç”»é¢
+	Jumpscare,  // ƒWƒƒƒ“ƒvƒXƒPƒA
+	Static,     // »—’‰‰o
+	Delete,     // ƒIƒuƒWƒFƒNƒgíœ
+	OverMenu    // ƒQ[ƒ€ƒI[ƒo[ƒƒjƒ…[
 };
 
 class Game : public IGameObject
@@ -48,23 +49,29 @@ public:
 	void Update();
 	void Render(RenderContext& rc);
 
-	void UpdateTitle();    // ã‚¿ã‚¤ãƒˆãƒ«æ™‚ã®å‡¦ç† 
-	void InStartGame();    // ã‚²ãƒ¼ãƒ é–‹å§‹æ™‚ã®å‡¦ç†
-	void UpdateInGame();   // ã‚²ãƒ¼ãƒ ä¸­ã®å‡¦ç†
-	void InMenu();         // ãƒ¡ãƒ‹ãƒ¥ãƒ¼å‡¦ç†
-	bool CheckClear();     // ã‚¯ãƒªã‚¢åˆ¤å®š
-	void UpdateClear();    // ã‚¯ãƒªã‚¢å‡¦ç†
-	void UpdateGameOver(); // ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼å‡¦ç†
+	void UpdateTitle();    // ƒ^ƒCƒgƒ‹’†‚Ìˆ— 
+	void StartLoading();   // ƒ[ƒhŠJn
+	void UpdateLoading();  // ƒ[ƒh‰æ–ÊXV/•ªŠ„ƒ[ƒhÀs
+	void InStartGame();    // ƒQ[ƒ€ŠJn‚Ì‰Šú‰»(ŒİŠ·—p)
+	void UpdateInGame();   // ƒQ[ƒ€’†‚Ìˆ—
+	void InMenu();         // ƒƒjƒ…[’†
+	bool CheckClear();     // ƒNƒŠƒA”»’è
+	void UpdateClear();    // ƒNƒŠƒAˆ—
+	void UpdateGameOver(); // ƒQ[ƒ€ƒI[ƒo[ˆ—
 
-	void CameraJumpscare();// ã‚¸ãƒ£ãƒ³ãƒ—ã‚¹ã‚±ã‚¢
-	void UIStatic();   // ç ‚åµæ¼”å‡º
-	void ObjectDelete();   // ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆå‰Šé™¤
-	void OverMenu(); // ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼ç”»é¢
+	void CameraJumpscare();// ƒWƒƒƒ“ƒvƒXƒPƒA
+	void UIStatic();   // »—’‰‰o
+	void ObjectDelete();   // ƒIƒuƒWƒFƒNƒgíœ
+	void OverMenu(); // ƒQ[ƒ€ƒI[ƒo[ƒƒjƒ…[
 
-	void ChangeGameState(enGameState newState) // ã‚¹ãƒ†ãƒ¼ãƒˆã‚’åˆ‡ã‚Šæ›¿ãˆã‚‹
+	void ChangeGameState(enGameState newState) // ƒXƒe[ƒg‚ğØ‚è‘Ö‚¦‚é
 	{
 		m_gameState = newState;
 	}
+
+	void RemoveEnemy(EnemyBase* enemy);
+	void RemoveAmmo(Ammo* ammo);
+	void RemoveGroundItme(GroundItme* item);
 
 	Player* m_player = nullptr;
 	MainCamera* m_mainCamera = nullptr;
@@ -74,19 +81,31 @@ public:
 	Stage* m_stage = nullptr;
 	SEManager* m_seManager = nullptr;
 
-	Ammo* m_ammo[3] = { nullptr };
-	GroundItme* m_groundItme = nullptr;
+	std::vector<Ammo*> m_ammos;
+	std::vector<GroundItme*> m_groundItmes;
 
 	SoundSource* m_BGM = nullptr;
 
-	LevelRender m_levelRender;				//ãƒ¬ãƒ™ãƒ«ãƒ¬ãƒ³ãƒ€ãƒ¼ã€‚
+	LevelRender m_levelRender;				//ƒŒƒxƒ‹ƒŒƒ“ƒ_[B
 
-	std::vector<Switch*> m_switchs;                 // ãƒ‰ã‚¢ç”¨ã‚¹ã‚¤ãƒƒãƒ
-	std::vector<Door*> m_doors;                     // ãƒ‰ã‚¢
+	std::vector<Switch*> m_switchs;                 // ƒhƒA—pƒXƒCƒbƒ`
+	std::vector<Door*> m_doors;                     // ƒhƒA
 	std::vector<EnemyBase*> m_enemyBase;
-	std::vector<PointLight*> m_pointLightList;			// ãƒã‚¤ãƒ³ãƒˆãƒ©ã‚¤ãƒˆã€‚
+	std::vector<PointLight*> m_pointLightList;			// ƒ|ƒCƒ“ƒgƒ‰ƒCƒgB
 
 private:
+	// ƒ[ƒh‚ğ‰½’iŠK‚©‚É•ª‚¯‚ÄA‘JˆÚ‚ÌƒtƒŠ[ƒY‚ğŒ¸‚ç‚·
+	enum enLoadStep
+	{
+		enLoadStep_CreateCore = 0, // ƒJƒƒ‰/ƒXƒe[ƒW“™
+		enLoadStep_Level,          // ƒŒƒxƒ‹\’z(d‚¢)
+		enLoadStep_LightAndSound,  // ƒ‰ƒCƒg/BGM“™
+		enLoadStep_Done
+	};
+
+	void StartNewGameLoad();
+	void ExecuteLoadStep();
+
 	enGameState m_gameState = enGameState::Title;
 	enGameOverPhase m_gameOverPhase = enGameOverPhase::Jumpscare;
 
@@ -94,40 +113,50 @@ private:
 	Quaternion m_rotation;
 	ModelRender m_modelRender;
 
-	// ã‚¿ã‚¤ãƒˆãƒ«ç”»é¢
-	SpriteRender m_startSprite; //ãƒ¡ãƒ‹ãƒ¥ãƒ¼è¡¨
+	// ƒ^ƒCƒgƒ‹—p
+	SpriteRender m_startSprite; //ƒƒjƒ…[˜g
 
-	// UIæ¼”å‡º
-	SpriteRender m_staticSprite[3]; //ç ‚åµ
+	// UI»—’
+	SpriteRender m_staticSprite[3]; //»—’
 
-	// ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼ç”»é¢
-	SpriteRender m_overMenuSprite; // ãƒ¡ãƒ‹ãƒ¥ãƒ¼è¡¨
-	SpriteRender m_blackBoard;     // èƒŒæ™¯é»’
+	// ƒQ[ƒ€ƒI[ƒo[ƒƒjƒ…[
+	SpriteRender m_overMenuSprite; // ƒƒjƒ…[˜g
+	SpriteRender m_blackBoard;     // ”wŒi•
 
-	SpriteRender m_selectFrame;    // é¸æŠæ 
+	SpriteRender m_selectFrame;    // ‘I‘ğ˜g
 
-	// ã‚¯ãƒªã‚¢åœ°ç‚¹
-	Vector3 m_clearPosition = Vector3(-3000.0f, 0.0f, 2000.0f); //åº§æ¨™
+	FontRender m_loadingFont;
+	FontRender m_loadingTipFont;
+	FontRender m_clearMainFont;
+	FontRender m_clearBackFont;
 
-	// é¸æŠè‚¢ã”ã¨ã®æ ã®åº§æ¨™
+	// ƒNƒŠƒA’n“_
+	Vector3 m_clearPosition = Vector3(-3000.0f, 0.0f, 2000.0f); //À•W
+	bool m_hasClearPoint = false; // ƒŒƒxƒ‹‘¤‚ÉClearPoint‚ª‚ ‚é‚©
+	int m_clearTransitionDelayFrames = 0; // ƒNƒŠƒA‘JˆÚ‚Ì’x‰„ƒtƒŒ[ƒ€
+	float m_clearFadeTimer = 0.0f; // ƒNƒŠƒA‚ÌˆÃ“]ƒ^ƒCƒ}[
+	bool m_isClearFadeDone = false; // clear fade finished
+	int m_clearSelectedIndex = 0;   // clear menu selection
+
+	// ‘I‘ğ”Ô†‚Æ‚Ì˜g‚ÌÀ•W
 	Vector3 m_menuPosition[4] =
 	{
-		// ã‚¿ã‚¤ãƒˆãƒ«ç”¨
+		// ƒ^ƒCƒgƒ‹—p
 		Vector3(-560.0f, 90.0f, 0.0f), // START VIEWING
 		Vector3(-560.0f, -160.0f, 0.0f), // INSTRUCTIONS FOR USE
 
-		// ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒç”¨
+		// ƒQ[ƒ€ƒI[ƒo—p
 		Vector3(-825.0f,135.0f, 0.0f), // REWIND
 		Vector3(-825.0f,65.0f, 0.0f)  // EXIT
 	};
 
 	
-	float m_clearDistance = 500.0f;  // ã‚¯ãƒªã‚¢åˆ¤å®šè·é›¢
+	float m_clearDistance = 500.0f;  // ƒNƒŠƒA‚©‚ç‹——£
 
-	// ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒãƒ¼ãƒ¡ãƒ‹ãƒ¥ãƒ¼ã®é¸æŠç®¡ç†
-	int m_titleSelectedIndex = 0;       // ã‚¿ã‚¤ãƒˆãƒ«
+	// ƒQ[ƒ€ƒI[ƒo[ƒƒjƒ…[‚Ì‘I‘ğŠÇ—
+	int m_titleSelectedIndex = 0;       // ƒ^ƒCƒgƒ‹
 
-	int m_overMenuSelectedIndex = 0;    // ã‚ªãƒ¼ãƒãƒ¼
+	int m_overMenuSelectedIndex = 0;    // ƒI[ƒo[
 
 	float m_gameOverTimer = 0.0f;
 
@@ -139,4 +168,10 @@ private:
 	float m_jumpscareTimer = 0.0f;
 
 	bool m_isJumpscareActive = false;
+
+	// ƒ[ƒhŠÖ˜A
+	int m_loadStep = enLoadStep_CreateCore;
+	float m_loadingDotTimer = 0.0f;
+	int m_loadingDotCount = 0;
+	bool m_waitOneFrameForLoadingDraw = false;
 };

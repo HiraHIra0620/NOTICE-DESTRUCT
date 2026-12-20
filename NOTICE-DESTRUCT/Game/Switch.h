@@ -1,4 +1,6 @@
 #pragma once
+class SEManager;
+
 class Switch:public IGameObject
 {
 public:
@@ -22,6 +24,8 @@ public:
 	void ProcessTransitionPushIdleState();
 
 	int m_switchNumber = 0;
+	
+	SEManager* m_seManager;
 
 	Vector3 m_position;
 	Vector3 m_scale;

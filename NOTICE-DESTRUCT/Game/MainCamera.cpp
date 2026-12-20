@@ -26,6 +26,10 @@ void MainCamera::Update()
 	else
 	{
 		m_player = FindGO<Player>("player");
+		if (m_player == nullptr)
+		{
+			return;
+		}
 		CameraMove();
 	}
 
@@ -38,6 +42,10 @@ void MainCamera::Update()
 
 void MainCamera::CameraMove()
 {
+	if (m_player == nullptr)
+	{
+		return;
+	}
 	m_position = m_player->m_position;
 
 	m_position.y += 290.0f;
@@ -102,7 +110,7 @@ void MainCamera::UpdateCameraShake()
 		m_shakeTimer = 0.0f;
 	}
 
-	// 時間経過に応じて揺れを弱くする
+	// 時間経過に応じて揺れを弱くすめE
 	float shakeRate = m_shakeTimer / m_shakeDuration;
 
 	Vector3 offset;
@@ -118,15 +126,15 @@ void MainCamera::StartJumpscareCamera(const Vector3& enemyPosition, Quaternion& 
 	m_isJumpscareCamera = true;
 	m_jumpscareTimer = 0.0f;
 
-	// エネミーの顔の位置
+	// エネミーの顔�E位置
 	m_jumpscareTarget = enemyPosition;
 	m_jumpscareTarget.y += 350.0f;
 
-	// エネミーの正面方向を取得
+	// エネミーの正面方向を取征E
 	Vector3 forward = Vector3::AxisZ;
 	enemyRotation.Apply(forward);
 
-	// 正面方向にカメラを配置
+	// 正面方向にカメラを�E置
 	m_jumpscareCameraPosition =
 		m_jumpscareTarget + forward * 150.0f;
 }

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Door.h"
 #include"Player.h"
+#include "SEManager.h"
 
 bool Door::Start()
 {
@@ -10,7 +11,8 @@ bool Door::Start()
 	m_modelRender[2].Init("Assets/modelData/Props_Folder/LeftDoor.tkm");
 
 	Player* player = FindGO<Player>("player");
-	
+	m_seManager = FindGO<SEManager>("seManager");
+
 	m_doorRotation = m_rotation;
 	for (int i = 0;i < 3;i++)
 	{
@@ -76,7 +78,7 @@ void Door::NotifyOpen()
 	{
 		return;
 	}
-
+	m_seManager->PlaySE(12, m_position[0], 9000.0f, 0.7f);
 	m_isOpening = true;
 }
 

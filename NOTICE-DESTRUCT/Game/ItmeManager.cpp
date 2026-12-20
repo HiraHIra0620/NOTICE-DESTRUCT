@@ -12,22 +12,30 @@
 
 bool ItmeManager::Start()
 {
-	//ポイントライトを作成する。
+	//ポイントライトを作�Eする、E
 	/*PointLight* pointLight = new PointLight;
 	pointLight->Init();
 	m_pointLightList.push_back(pointLight);*/
 
 	m_pointLight->Init();
 
-	//ポイントライトのパラメータを設定する。
-	//ポイントライトの色。
+	//ポイントライト�Eパラメータを設定する、E
+	//ポイントライト�E色、E
 	m_pointLight->SetColor(Vector3(0.0f, 0.0f, 0.0f));
-	//ポイントライトの影響範囲。
+	//ポイントライト�E影響篁E��、E
 	m_pointLight->SetRange(4500.0f);
-	//ポイントライトの減衰率。
+	//ポイントライト�E減衰玁E��E
 	m_pointLight->SetAffectPowParam(0.8f);
 
+	m_seManager = FindGO<SEManager>("seManager");
+
 	srand(time(nullptr));
+
+	// ����\���t�H���g�i���E��ʒ�����荶�j
+	m_interactFont.SetPosition(-520.0f, 0.0f, 0.0f);
+	m_interactFont.SetScale(0.9f);
+	m_interactFont.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+	m_interactFont.SetText(L"");
 	return true;
 }
 
@@ -36,6 +44,9 @@ void  ItmeManager::Update()
 	m_itme = FindGO<Itme>("itme");
 	m_revolverUI = FindGO<RevolverUI>("revolverUI");
 	m_mainCamera = FindGO<MainCamera>("mainCamera");
+
+	// ���C���͂����Ώۂ̑���\�����X�V
+	UpdateInteractPrompt();
 
 	PickUpItemes();
 
@@ -57,8 +68,14 @@ void  ItmeManager::Update()
 		m_pointLight->SetPosition(pointLightPosition);
 		m_pointLight->Update();
 	}
+	// �A�C�e��������/�폜�ς݂Ȃ瑀�삵�Ȃ�
+	if (m_itme == nullptr || m_mainCamera == nullptr)
+	{
+		return;
+	}
 
-	// 今何を持っているのか
+
+	// 今何を持ってぁE��のぁE
 	switch (m_itmeState)
 	{
 	case ItmeState::Revilver:
@@ -70,15 +87,60 @@ void  ItmeManager::Update()
 		break;
 
 	default:
-		// 何も持っていない。
+		// 何も持ってぁE��ぁE��E
 		break;
+	}
+}
+
+
+void ItmeManager::UpdateInteractPrompt()
+{
+	m_hasInteractTarget = false;
+	if (g_camera3D == nullptr)
+	{
+		m_interactFont.SetText(L"");
+		return;
+	}
+
+	Vector3 rayStart = g_camera3D->GetPosition();
+	Vector3 rayEnd = rayStart + g_camera3D->GetForward() * m_pickupDistance;
+	Vector3 hitPos;
+	const btCollisionObject* hitObject = nullptr;
+
+	if (!PhysicsWorld::GetInstance()->RayTest(
+		rayStart, rayEnd, hitPos, hitObject))
+	{
+		m_interactFont.SetText(L"");
+		return;
+	}
+
+	if (hitObject == nullptr)
+	{
+		m_interactFont.SetText(L"");
+		return;
+	}
+
+	int itemType = hitObject->getUserIndex();
+	if (itemType == 2 || itemType == 3)
+	{
+		m_interactFont.SetText(L"�A�C�e�������");
+		m_hasInteractTarget = true;
+	}
+	else if (itemType == 4)
+	{
+		m_interactFont.SetText(L"�[�����N������");
+		m_hasInteractTarget = true;
+	}
+	else
+	{
+		m_interactFont.SetText(L"");
 	}
 }
 
 
 void ItmeManager::PickUpItemes()
 {
-	// カメラの前方方向にレイを飛ばす。
+	// カメラの前方方向にレイを飛�Eす、E
 
 	Vector3 rayStart = g_camera3D->GetPosition();
 	Vector3 forward = g_camera3D->GetForward();
@@ -87,14 +149,19 @@ void ItmeManager::PickUpItemes()
 
 	const btCollisionObject* hitObject = nullptr;
 
-	//Ray判定
+	//Ray判宁E
 	if (!PhysicsWorld::GetInstance()->RayTest(
 		rayStart, rayEnd, hitPos, hitObject))
 	{
 		return;
 	}
 	
-	// 個別の番号を取得
+	// 個別の番号を取征E
+	if (hitObject == nullptr)
+	{
+		return;
+	}
+
 	GroundItme* groundItme =
 		static_cast<GroundItme*>(hitObject->getUserPointer());
 
@@ -104,7 +171,7 @@ void ItmeManager::PickUpItemes()
 	Switch* sw =
 		static_cast<Switch*>(hitObject->getUserPointer());
 
-	// アイテムの種類を判定
+	// アイチE��の種類を判宁E
 	int itemType = hitObject->getUserIndex();
 
 	if (!g_pad[0]->IsTrigger(enButtonA))
@@ -112,25 +179,25 @@ void ItmeManager::PickUpItemes()
 		return;
 	}
 
-	// 銃とマップなら
+	// 銁E��マップなめE
 	if (itemType == 2)
 	{
-		// マップと銃を拾う
+		// マップと銁E��拾ぁE
 		// 削除する
 		PickUpRevolverAndMap();
 		groundItme->PickUp();
 	}
-	// 弾薬箱なら
+	// 弾薬箱なめE
 	else if (itemType == 3)
 	{
-		//残り弾数を増やす
+		//残り弾数を増やぁE
 		// 削除する
 		PickUpAmmoBox();
 		ammo->PickUp();
 	}
 	else if (itemType == 4)
 	{
-		// ドアを起動する
+		// ドアを起動すめE
 		sw->ProcessTransitionPushIdleState();
 	}
 }
@@ -146,27 +213,27 @@ void ItmeManager::PickUpRevolverAndMap()
 	m_hasRevolverAndMap = true;
 	
 
-	// 手持ち用リボルバーを生成
+	// 手持ち用リボルバ�Eを生戁E
 	m_itme = NewGO<Itme>(0, "itme");
 	m_revolverUI = NewGO<RevolverUI>(0, "revolverUI");
 
-	// 銃とマップを取得した状態にする
+	// 銁E��マップを取得した状態にする
 	m_itmeState = ItmeState::Revilver;
 }
 
 
 void ItmeManager::PickUpAmmoBox()
 {
-	// アイテムを削除
+	// アイチE��を削除
 
 	
-	// 予備弾薬を6発増やす
+	// 予備弾薬めE発増やぁE
 	m_stockAmmo += 6;
 }
 
 
 /// <summary>
-/// マップの動き
+/// マップ�E動き
 /// </summary>
 void ItmeManager::MapMove()
 {
@@ -174,23 +241,41 @@ void ItmeManager::MapMove()
 }
 
 /// <summary>
-/// リボルバーの動き
+/// リボルバ�Eの動き
 /// </summary>
 void ItmeManager::RevolverMove()
 {
+	// RB2�{�^����Ԃ𖈃t���[���X�V�i�G�b�W���o�p�j
+	const bool firePressedNow = g_pad[0]->IsPress(enButtonRB2);
+	const bool fireJustPressedNow = firePressedNow && !m_fireButtonWasPressed;
+	m_fireButtonWasPressed = firePressedNow;
+
+	// ���C�N�[���_�E���X�V�i�A�˖h�~�j
+	const float dt = g_gameTime->GetFrameDeltaTime();
+	if (m_fireCooldownTimer > 0.0f)
+	{
+		m_fireCooldownTimer -= dt;
+		if (m_fireCooldownTimer < 0.0f)
+		{
+			m_fireCooldownTimer = 0.0f;
+		}
+	}
+
+
 	switch (m_revolverState)
 	{
-	// シリンダーが閉じているとき
+	// シリンダーが閉じてぁE��とぁE
 	case RevolverState::None:
+	{
 
-		//エイム時
+		//エイム晁E
 		if (g_pad[0]->IsPress(enButtonLB2))
 		{
 			m_mainCamera->m_moveSpeed = 1.0f;
 			m_itme->ItmePosition(0.0f, 5.0f, 30.0f);
 			m_mainCamera->SetAngle(0.5f);
 		}
-		// 非エイム時
+		// 非エイム晁E
 		else
 		{
 			m_mainCamera->m_moveSpeed = 2.5f;
@@ -198,35 +283,43 @@ void ItmeManager::RevolverMove()
 			m_mainCamera->SetAngle(1.0f);
 		}
 
-		// RB2ボタンが押された場合
-		if (g_pad[0]->IsTrigger(enButtonRB2))
+		// RB2ボタンが押された場吁E
+		// RB2: �������u�Ԃ̂ݔ��C�i�������ςȂ��A�˖h�~�j+ �N�[���_�E��
+		const bool canFireNow = fireJustPressedNow && (m_fireCooldownTimer <= 0.0f);
+		if (canFireNow)
 		{
-			// 弾が入ってる場合
-			// 発砲時光らせる。
-			// 発砲音を出す。
+			// Loaded chamber
 			if (m_itme->m_chambers[m_itme->m_currentChamber] == ChamberState::Loaded) 
 			{
 				m_mainCamera->StartCameraShake(0.2f, 8.0f);
 				m_pointLight->SetColor(Vector3(0.5f, 0.1f, 0.0f));
-
-				m_seManager = FindGO<SEManager>("seManager");
-				m_seManager->PlaySE(4,m_itme->m_ItmePosition);
+				m_seManager->PlaySE(4, m_itme->m_ItmePosition, 2000.0f, 6.5f);
 			}
-		
-			// 弾を撃つ。（ダメージレイ）
+			else
+			{
+				m_pointLight->SetColor(Vector3(0.0f, 0.0f, 0.0f));
+			}
+
+			// Fire (even dry-fire gets cooldown)
 			m_itme->FireChamber(m_itme->m_currentChamber);
+			m_fireCooldownTimer = m_fireInterval;
 		}
-		// そうじゃない場合
+		else if (!firePressedNow)
+		{
+			// �g���K�[�𗣂��Ă��鎞���������i�������ςȂ����̍Ĕ��΂�h���j
+			m_pointLight->SetColor(Vector3(0.0f, 0.0f, 0.0f));
+		}
+		// そうじゃなぁE��吁E
 		else
 		{
-			// 光らせない
+			// 光らせなぁE
 			m_pointLight->SetColor(Vector3(0.0f, 0.0f, 0.0f));
 		}
 
-		// Lボタンでシリンダーを開く
+		// Lボタンでシリンダーを開ぁE
 		if (g_pad[0]->IsTrigger(enButtonLB1))
 		{
-			m_seManager = FindGO<SEManager>("seManager");
+			//m_seManager = FindGO<SEManager>("seManager");
 			m_seManager->PlaySE(8, m_itme->m_ItmePosition);
 
 			m_revolverUI->SetUIOpen(true);
@@ -234,8 +327,9 @@ void ItmeManager::RevolverMove()
 		}
 
 		break;
+	}
 
-	// シリンダーを開いているとき
+	// シリンダーを開ぁE��ぁE��とぁE
 	case RevolverState::Load:
 		m_itme->ItmePosition(20.0f, 15.0f, 60.0f);
 		
@@ -247,7 +341,7 @@ void ItmeManager::RevolverMove()
 		// Lボタンでシリンダーを閉じる
 		if (g_pad[0]->IsTrigger(enButtonLB1))
 		{
-			m_seManager = FindGO<SEManager>("seManager");
+			//m_seManager = FindGO<SEManager>("seManager");
 			m_seManager->PlaySE(8, m_itme->m_ItmePosition);
 
 			m_revolverUI->SetUIOpen(false);
@@ -257,13 +351,11 @@ void ItmeManager::RevolverMove()
 		CommandSelection();
 		break;
 
-	//薬莢排出時
+	//薬莢排�E晁E
 	case RevolverState::Eject:
 		m_itme->ItmePosition(20.0f, 15.0f, 60.0f);
 
-		m_seManager = FindGO<SEManager>("seManager");
-		m_seManager->PlaySE(6, m_itme->m_ItmePosition);
-
+		
 		m_itme->EnjectCasing();
 
 		m_revolverState = RevolverState::Load;
@@ -312,7 +404,7 @@ void ItmeManager::CommandSelection()
 		return;
 	}
 
-	// 押されたボタンを調べる
+	// 押された�Eタンを調べめE
 	int command = -1;
 	
 	if (g_pad[0]->IsTrigger(enButtonA))
@@ -337,7 +429,7 @@ void ItmeManager::CommandSelection()
 		return;
 	}
 
-	//押されたボタンがあっていればリロード
+	//押された�EタンがあってぁE��ばリローチE
 	if (m_selectCommand == command)
 	{
 		int MAX_AMMO = m_itme->MAX_AMMO;
@@ -347,7 +439,7 @@ void ItmeManager::CommandSelection()
 		{
 			if (m_itme->m_chambers[i] == ChamberState::Empty)
 			{
-				// 装填に成功した場合だけ弾数を減らす
+				// 裁E��に成功した場合だけ弾数を減らぁE
 				if (m_itme->LoadBullet(i))
 				{
 					m_seManager->PlaySE(7, m_itme->m_ItmePosition);
@@ -365,4 +457,9 @@ void ItmeManager::CommandSelection()
 void ItmeManager::Render(RenderContext& rc)
 {
 	m_fontRender.Draw(rc);
+
+	if (m_hasInteractTarget)
+	{
+		m_interactFont.Draw(rc);
+	}
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "EnemyBase.h"
+#include <random>
 
 class Zombie:public EnemyBase
 {
@@ -36,24 +37,30 @@ public:
 		{
 		case enAnimationClip_idle:
 			return "Assets/animData/zombieIdle.tka";
-			break;
 		case enAnimationClip_Run:
 			return "Assets/animData/zombieRun.tka";
-			break;
 		case enAnimationClip_Dying:
 			return "Assets/animData/zombieDying.tka";
-			break;
 		default:
 			return "Assets/animData/zombieIdle.tka";
-			break;
 		}
 	}
-
-	
-	SoundSource* m_footstepSE = nullptr; // 足音
 
 	const int m_numAnimation = enAnimationClip_Num;
 
 	void OnDead() override;
-};
 
+private:
+	void UpdateWander();
+	bool TryPickNewWanderTarget();
+
+	Vector3 m_spawnPosition = Vector3::Zero;
+	Vector3 m_wanderTarget = Vector3::Zero;
+	bool m_hasWanderTarget = false;
+	float m_wanderWaitTimer = 0.0f;
+	float m_wanderRepathTimer = 0.0f;
+	std::mt19937 m_rng;
+	bool m_rngInitialized = false;
+
+	SoundSource* m_footstepSE = nullptr;
+};

@@ -1,11 +1,10 @@
 #pragma once
+class SEManager;
+
 class Ammo :public IGameObject
 {
 public:
-	Ammo()
-	{
-		m_modelRender.Init("Assets/modelData/TestObject.tkm");
-	}
+	Ammo() {}
 	~Ammo()
 	{
 		m_physicsGhostObject.Release();
@@ -14,13 +13,18 @@ public:
 	bool Start();
 	void Update();
 	void Render(RenderContext& rc);
-	void SetPosition(Vector3);
+	void SetPosition(const Vector3& position);
+	void SetRotation(const Quaternion& rotation);
+	void SetScale(const Vector3& scale);
 	void PickUp();
 
+	SEManager* m_seManager;
+
 	ModelRender m_modelRender;
-	PhysicsGhostObject m_physicsGhostObject;// 繧ｴ繝ｼ繧ｹ繝医が繝悶ず繧ｧ繧ｯ繝医�
-	
 
 	Vector3 m_position;
-};
+	Quaternion m_rotation = Quaternion::Identity;
+	Vector3 m_scale = Vector3::One;
 
+	PhysicsGhostObject m_physicsGhostObject;// ゴーストオブジェクト。
+};

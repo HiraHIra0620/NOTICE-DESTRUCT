@@ -4,34 +4,37 @@
 #include "Player.h"
 #include "MainCamera.h"
 #include "SEManager.h"
-
 #include <cmath>
 
 bool EnemyBase::Start()
 {
 
-	//å¾…æ©Ÿã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—ã®ãƒ­ãƒ¼ãƒ‰ã€‚
+	//‘Ò‹@ƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒv‚Ìƒ[ƒhB
 	m_animClips[enAnimationClip_idle].Load(GetAnimationFilePath(enAnimationClip_idle));
 	
-	//ãƒ«ãƒ¼ãƒ—ãƒ•ãƒ©ã‚°ã‚’è¨­å®šã™ã‚‹ã€‚
+	//ƒ‹[ƒvƒtƒ‰ƒO‚ğİ’è‚·‚éB
 	m_animClips[enAnimationClip_idle].SetLoopFlag(true);
 
-	//èµ°ã‚‹ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—ã®ãƒ­ãƒ¼ãƒ‰ã€‚
+	//‘–‚éƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒv‚Ìƒ[ƒhB
 	m_animClips[enAnimationClip_Run].Load(GetAnimationFilePath(enAnimationClip_Run));
 	
-	//ãƒ«ãƒ¼ãƒ—ãƒ•ãƒ©ã‚°ã‚’è¨­å®šã™ã‚‹ã€‚
+	//ƒ‹[ƒvƒtƒ‰ƒO‚ğİ’è‚·‚éB
 	m_animClips[enAnimationClip_Run].SetLoopFlag(true);
 
-	//æ­»äº¡ã‚¢ãƒ‹ãƒ¡ãƒ¼ã‚·ãƒ§ãƒ³ã‚¯ãƒªãƒƒãƒ—ã®ãƒ­ãƒ¼ãƒ‰ã€‚
+	//€–SƒAƒjƒ[ƒVƒ‡ƒ“ƒNƒŠƒbƒv‚Ìƒ[ƒhB
 	m_animClips[enAnimationClip_Dying].Load(GetAnimationFilePath(enAnimationClip_Dying));
 
-	//ãƒ«ãƒ¼ãƒ—ãƒ•ãƒ©ã‚°ã‚’è¨­å®šã™ã‚‹ã€‚
+	//ƒ‹[ƒvƒtƒ‰ƒO‚ğİ’è‚·‚éB
 	m_animClips[enAnimationClip_Dying].SetLoopFlag(false);
 
 	m_modelRender.Init(GetModelFilePath(),GetAnimationClip(), *GetEnAnimation(), enModelUpAxisZ);
-	m_physicsGhostObject.CreateBox(m_position, m_rotation, Vector3(100.0f, 300.0f, 100.0f));
+	m_physicsGhostObject.CreateBox(m_position, m_rotation, Vector3(130.0f, 450.0f, 130.0f));
 
 	m_modelRender.SetShadowCasterFlag(false);
+	m_modelRender.SetPosition(m_position);
+	m_modelRender.SetRotation(m_rotation);
+	m_modelRender.SetScale(m_scale);
+	m_modelRender.Update();
 
 
 	auto& collision =
@@ -41,10 +44,10 @@ bool EnemyBase::Start()
 	collision.setUserPointer(this);
 	
 	
-	// å½“ãŸã‚Šåˆ¤å®šã‚’å¯è¦–åŒ–
+	// “–‚½‚è”»’è‚ğ‰Â‹‰»
 	//PhysicsWorld::GetInstance()->EnableDrawDebugWireFrame();
 
-	// ã‚¨ãƒãƒŸãƒ¼ã”ã¨ã®åˆæœŸåŒ–
+	// ƒGƒlƒ~[‚²‚Æ‚Ì‰Šú‰»
 	if (!OnStart())
 	{
 		return false;
@@ -61,40 +64,47 @@ void EnemyBase::Update()
 
 void EnemyBase::UpdateCommon()
 {
-	//// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¦–èªã§ãã‚‹ã‹åˆ¤å®š
-	//m_canSeePlayer = CanSeePlayer();
-	//
-	//// è¿½è·¡å‡¦ç†
-	//UpdateChase();
-
-	Player* player = FindGO<Player>("player");
-	Vector3 playerPos = player->GetPosition();
-
-	Vector3 distance = playerPos - m_position;
-
-	float length = distance.Length();
-
-	// ä¸€å®šç¯„å›²å†…ãªã‚‰ã‚¸ãƒ£ãƒ³ãƒ—ã‚¹ã‚±ã‚¢é–‹å§‹
-	if (length <= 100.0f)
+	// €–SŒã‚Í“–‚½‚è”»’è/ƒWƒƒƒ“ƒvƒXƒPƒA‚ğ~‚ßAƒ‚ƒfƒ‹XV‚Ì‚İs‚¤
+	if (m_isDead)
 	{
-		StartJumpscare();
+		m_modelRender.SetScale(m_scale);
+		 m_modelRender.SetRotation(m_rotation);
+		 m_modelRender.SetPosition(m_position);
+		 m_modelRender.Update();
+		return;
 	}
 
-	// ãƒ’ãƒƒãƒˆãƒœãƒƒã‚¯ã‚¹ã®æ›´æ–°
+	// ƒvƒŒƒCƒ„[QÆ‚ğæ“¾iíœÏ‚İƒP[ƒX‚É”õ‚¦‚Ä–ˆƒtƒŒ[ƒ€Šm”Fj
+	m_player = FindGO<Player>("player");
+
+	if (m_player != nullptr)
+	{
+		Vector3 playerPos = m_player->GetPosition();
+		Vector3 distance = playerPos - m_position;
+		float length = distance.Length();
+
+		// ‹ß‹——£‚È‚çƒWƒƒƒ“ƒvƒXƒPƒAŠJn
+		if (length <= 100.0f)
+		{
+			StartJumpscare();
+		}
+	}
+
+	// ƒqƒbƒgƒ{ƒbƒNƒX‚ÌXV
 	m_physicsGhostObject.SetPosition(m_position + Vector3(0.0f, 180.0f, 0.0f));
 	m_physicsGhostObject.SetRotation(m_rotation);
 
-	// ãƒ¢ãƒ‡ãƒ«æ›´æ–°
-	m_modelRender.SetRotation(m_rotation);
-	m_modelRender.SetPosition(m_position);
+	// ƒ‚ƒfƒ‹XV
 	m_modelRender.SetScale(m_scale);
-	m_modelRender.Update();
+		 m_modelRender.SetRotation(m_rotation);
+		 m_modelRender.SetPosition(m_position);
+		 m_modelRender.Update();
 }
 
 
 void EnemyBase::TakeDamage(int damage)
 {
-	// æ­»äº¡ã—ã¦ã„ã‚‹ãªã‚‰ãã®ã¾ã¾è¿”ã™
+	// €–S‚µ‚Ä‚¢‚½‚ç‚»‚Ì‚Ü‚Ü•Ô‚é
 	if (m_isDead)
 	{
 		return;
@@ -102,7 +112,7 @@ void EnemyBase::TakeDamage(int damage)
 
 	m_hp -= damage;
 
-	// HPãŒ0ãªã‚‰æ­»äº¡å‡¦ç†ã‚’ã™ã‚‹
+	// HP‚ª0‚È‚ç€–Sˆ—‚ğs‚¤
 	if (m_hp <= 0)
 	{
 		m_hp = 0;
@@ -115,33 +125,33 @@ void EnemyBase::TakeDamage(int damage)
 bool EnemyBase::IsPlayerInViewRange(
 	const Vector3& playerPosition)
 {
-	// è‡ªèº«ã‹ã‚‰ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã¸ã®æ–¹å‘
+	// ©•ª‚©‚çƒvƒŒƒCƒ„[‚Ö‚Ì•ûŒü
 	Vector3 direction = playerPosition - m_position;
 
-	// é«˜ã•ã¯ç„¡è¦–
+	// ‚‚³‚Í–³‹
 	direction.y = 0.0f;
 
-	// è·é›¢ã‚’è¨ˆç®—
+	// ‹——£‚ğŒvZ
 	float distance = direction.Length();
 
-	// è¦–èªè·é›¢å¤–
+	// ‹”F‹——£ŠO
 	if (distance > m_viewDistance)
 	{
 		return false;
 	}
 
-	// 0é™¤ç®—é˜²æ­¢
+	// 0œZ–h~
 	if (distance <= 0.001f)
 	{
 		return true;
 	}
 
-	// æ­£è¦åŒ–
+	// ³‹K‰»
 	direction.Normalize();
 
 	
 
-	// è‡ªèº«ã®æ­£é¢æ–¹å‘
+	// ©g‚Ì³–Ê•ûŒü
 	Vector3 forward = Vector3::AxisZ;
 	m_rotation.Apply(forward);
 	forward.y = 0.0f;
@@ -155,12 +165,12 @@ bool EnemyBase::IsPlayerInViewRange(
 
 	forward.Normalize();
 
-	// å†…ç©ã§è§’åº¦ã‚’åˆ¤å®š
+	// “àÏ‚ÅŠp“x‚ğ”»’è
 	float dot =
 		forward.x * direction.x +
 		forward.z * direction.z;
 
-	// è¦–é‡è§’ã‚’åŠåˆ†ã«ã—ã¦cosã«å¤‰æ›
+	// ‹–ìŠp‚ğ”¼•ª‚É‚µ‚Äcos‚É•ÏŠ·
 	const float PI = 3.14159265f;
 	float halfAngle = m_viewAngle * 0.5f;
 	float limit = std::cos(halfAngle * PI / 180.0f);
@@ -176,22 +186,25 @@ bool EnemyBase::CanSeePlayer()
 		return false;
 	}
 
-	Player* player = FindGO<Player>("player");
+	if (m_player == nullptr)
+	{
+		m_player = FindGO<Player>("player");
+	}
 
-	if (player == nullptr)
+	if (m_player == nullptr)
 	{
 		return false;
 	}
 
-	Vector3 playerPosition = player->GetPosition();
+	Vector3 playerPosition = m_player->GetPosition();
 
-	// è·é›¢ã¨è¦–é‡è§’ã‚’ç¢ºèª
+	// ‹——£‚Æ‹–ìŠp‚ğŠm”F
 	if (!IsPlayerInViewRange(playerPosition))
 	{
 		return false;
 	}
 
-	// è‡ªèº«ã®ç›®ã®ä½ç½®
+	// ©g‚Ì–Ú‚ÌˆÊ’u
 	Vector3 rayStart = m_position;
 	rayStart.y += m_eyeHeight;
 
@@ -216,38 +229,44 @@ bool EnemyBase::CanSeePlayer()
 	}
 
 
-	// æœ€åˆã«ã‚ãŸã£ãŸå½“ãŸã‚Šåˆ¤å®šãŒãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ãªã‚‰ç™ºè¦‹
+	// Å‰‚É‚Ô‚Â‚©‚Á‚½“–‚½‚è”»’è‚ªƒvƒŒƒCƒ„[‚È‚ç”­Œ©
 	if (hitObject->getUserIndex() == 0)
 	{
 		return true;
 	}
 
-	//å£ãªã©ãªã‚‰ç™ºè¦‹ã—ã¦ãªã„
+	//•Ç‚È‚Ç‚È‚ç”­Œ©‚µ‚Ä‚È‚¢
 	return false;
 }
 
 
 void EnemyBase::UpdateChase() 
 {
-	Player* player = FindGO<Player>("player");
+	if (m_player == nullptr)
+	{
+		m_player = FindGO<Player>("player");
+	}
 
 	if (m_canSeePlayer)
 	{
-		// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¦–èªã—ãŸ
+		// ƒvƒŒƒCƒ„[‚ğ‹”F‚µ‚½
 		m_isChasing = true;
 
-		// è¿½è·¡æ™‚é–“ã‚’ãƒªã‚»ãƒƒãƒˆ
+		// ’ÇÕŠúŠÔ‚ğƒŠƒZƒbƒg
 		m_lostSightTimer = 0.0f;
 
-		// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®ä½ç½®ã‚’è¨˜æ†¶
-		m_lastKnowPosition = player->GetPosition();
+		// ƒvƒŒƒCƒ„[‚ÌˆÊ’u‚ğ‹L‰¯
+		if (m_player != nullptr)
+		{
+			m_lastKnowPosition = m_player->GetPosition();
+		}
 	}
 	else if (m_isChasing)
 	{
-		// è¦‹å¤±ã£ã¦ã„ã‚‹é–“åŠ ç®—
+		// Œ©¸‚Á‚Ä‚©‚çŠÔ‰ÁZ
 		m_lostSightTimer += g_gameTime->GetFrameDeltaTime();
 
-		// åˆ¶é™æ™‚é–“ã‚’è¶…ãˆãŸã‚‰è¿½è·¡çµ‚äº†
+		// ˆê’èŠÔ‚ğ’´‚¦‚½‚ç’ÇÕI—¹
 		if (m_lostSightTimer >= m_lostSightLimit)
 		{
 			m_isChasing = false;
@@ -256,37 +275,45 @@ void EnemyBase::UpdateChase()
 }
 
 
-void EnemyBase::UpdatePath()
+bool EnemyBase::UpdatePathToTarget(const Vector3& target, bool forceRepath, float repathDistance, float repathInterval)
 {
-	// NaviMeshãŒè¨­å®šã•ã‚Œã¦ã„ãªã„å ´åˆ
-	if (m_naviMesh == nullptr) return;
+	// NaviMesh‚ªİ’è‚³‚ê‚Ä‚¢‚È‚¢ê‡
+	if (m_naviMesh == nullptr) return false;
 
-	// æœ€å¾Œã«è¦‹ãŸãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®ä½ç½®
-	Vector3 targetPosition = m_lastKnowPosition;
+	const float deltaTime = g_gameTime->GetFrameDeltaTime();
+	m_pathUpdateTimer -= deltaTime;
 
-	// æœ€åˆ.ã¾ãŸã¯ç›®æ¨™ä½ç½®ãŒä¸€å®šä»¥ä¸Šå¤‰åŒ–ã—ãŸå ´åˆ
-	Vector3 difference = targetPosition - m_lastPathTargetPosition;
+	Vector3 difference = target - m_lastPathTargetPosition;
 	difference.y = 0.0f;
 
-	// ç²¾åº¦ã€ä½ã‘ã‚Œã°ä½ã„ã»ã©é«˜ã„
-	const float REPATH_DISTANCE = 100.0f;
+	const bool targetMovedFar = difference.Length() >= repathDistance;
+	const bool timerReady = m_pathUpdateTimer <= 0.0f;
 
-	if (!m_isPathCreated || difference.Length() >= REPATH_DISTANCE)
+	if (forceRepath || !m_isPathCreated || (timerReady && targetMovedFar))
 	{
-		// ãƒŠãƒ“ãƒ¡ãƒƒã‚·ãƒ¥ç›®æ¨™ä½ç½®ã«ç§»å‹•ã™ã‚‹
+		m_pathUpdateTimer = repathInterval;
+
 		m_pathFinding.Execute(
 			m_path,
 			*m_naviMesh,
 			m_position,
-			targetPosition,
+			target,
 			PhysicsWorld::GetInstance(),
 			50.0f,
 			200.0f
 		);
 
-		m_lastPathTargetPosition = targetPosition;
+		m_lastPathTargetPosition = target;
 		m_isPathCreated = !m_path.IsEmpty();
 	}
+
+	return m_isPathCreated;
+}
+
+void EnemyBase::UpdatePath()
+{
+	// ’ÇÕ—p: ÅŒã‚ÉŒ©‚½ƒvƒŒƒCƒ„[ˆÊ’u‚ÖŒü‚©‚¤
+	UpdatePathToTarget(m_lastKnowPosition, false, 150.0f, 0.25f);
 }
 
 
@@ -305,14 +332,14 @@ void EnemyBase::MoveAlongPath(float moveSpeed)
 		PhysicsWorld::GetInstance()
 	);
 
-	// çµŒè·¯ã®ç›®çš„åœ°ã«åˆ°ç€ã—ãŸã‚‰
+	// Œo˜H‚Ì–Ú“I’n‚É“’B‚µ‚½‚ç
 	if (isEnd)
 	{
 		m_isPathCreated = false;
 		return;
 	}
 
-	// ç§»å‹•æ–¹å‘ã«å‘ãã‚’åˆã‚ã›ã‚‹
+	// ˆÚ“®•ûŒü‚É‘Ì‚ğŒü‚©‚¹‚é
 	Vector3 direction = m_lastPathTargetPosition - m_position;
 	direction.y = 0.0f;
 
@@ -323,7 +350,7 @@ void EnemyBase::MoveAlongPath(float moveSpeed)
 		Quaternion targetRotation;
 		targetRotation.SetRotationYFromDirectionXZ(direction);
 
-		// å›è»¢ã‚’æ»‘ã‚‰ã‹ã«è£œé–“
+		// ‰ñ“]‚ğŠŠ‚ç‚©‚É•âŠÔ
 		Quaternion result;
 		result.Slerp(
 			3.0f * g_gameTime->GetFrameDeltaTime(),
@@ -338,20 +365,29 @@ void EnemyBase::MoveAlongPath(float moveSpeed)
 
 void EnemyBase::StartJumpscare()
 {
-	// ç¹°ã‚Šè¿”ã—ç™ºå‹•ã•ã›ãªã„
+	// ŒJ‚è•Ô‚µˆ—‚³‚¹‚È‚¢
 	if (m_isJumscareStarted) return;
 
 	m_isJumscareStarted = true;
 
-	// ã‚¸ãƒ£ãƒ³ãƒ—ã‚¹ã‚±ã‚¢å‡¦ç†
+	// ƒWƒƒƒ“ƒvƒXƒPƒAŠJn
 	MainCamera* camera = FindGO<MainCamera>("mainCamera");
 	
-	m_seManager->StopLoopSE(m_breathSE);
-	m_breathSE = nullptr;
+	if (m_seManager != nullptr && m_breathSE != nullptr)
+	{
+		m_seManager->StopLoopSE(m_breathSE);
+		m_breathSE = nullptr;
+	}
 
-	m_seManager = FindGO<SEManager>("seManager");
-	m_seManager->PlaySE(3, m_position,7000.0f);
-	m_seManager->PlaySE(5, m_position,7000.0f);
+	if (m_seManager == nullptr)
+	{
+		m_seManager = FindGO<SEManager>("seManager");
+	}
+	if (m_seManager != nullptr)
+	{
+		m_seManager->PlaySE(3, m_position,7000.0f);
+		m_seManager->PlaySE(5, m_position,7000.0f);
+	}
 	
 	if (camera != nullptr)
 	{
@@ -359,9 +395,12 @@ void EnemyBase::StartJumpscare()
 		camera->StartCameraShake(4.0f, 40.0f);
 	}
 
-	// ã‚²ãƒ¼ãƒ ã‚ªãƒ¼ãƒå‡¦ç†
+	// ƒQ[ƒ€ƒI[ƒo‚Ö
 	Game* game = FindGO<Game>("game");
-	game->ChangeGameState(enGameState::GameOver);
+	if (game != nullptr)
+	{
+		game->ChangeGameState(enGameState::GameOver);
+	}
 
 }
 

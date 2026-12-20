@@ -1,4 +1,5 @@
 #pragma once
+class SEManager;
 
 class Door :public IGameObject
 {
@@ -21,6 +22,8 @@ public:
 	}
 
 	void NotifyOpen(); // 開く
+
+	SEManager* m_seManager;
 
 	ModelRender m_modelRender[3];     // 0(ドア枠),1(右ドア),2(左ドア)
 

@@ -4,19 +4,22 @@
 
 bool SEManager::Start()
 {
-	//.wav„Éï„Ç°„Ç§„É´„ÇíË™≠„ÅøËæº„ÇÄ„ÄÇ
-	// ÂäπÊûúÈü≥„ÄÇ
-	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/audiostock_6925.wav");    // zombie„ÅÆÊÅØÈÅ£„ÅÑ„ÄÇ
-	g_soundEngine->ResistWaveFileBank(1, "Assets/sound/audiostock_40269.wav");   // ËÄ≥È≥¥„ÇäBGM„ÄÇ
-	g_soundEngine->ResistWaveFileBank(2, "Assets/sound/audiostock_857193.wav");  // zombie„ÅÆÊ≠©„ÅèÈü≥„ÄÇ
-	g_soundEngine->ResistWaveFileBank(3, "Assets/sound/audiostock_1140989.wav"); // zombie„ÅÆÂè´„Å≥Â£∞„ÄÇ
-	g_soundEngine->ResistWaveFileBank(4, "Assets/sound/audiostock_1408898.wav"); // Áô∫Á†≤Èü≥„ÄÇ
-	g_soundEngine->ResistWaveFileBank(5, "Assets/sound/audiostock_1708523.wav"); // „Ç∏„É£„É≥„Éó„Çπ„Ç±„Ç¢„ÄÇ
-	g_soundEngine->ResistWaveFileBank(6, "Assets/sound/audiostock_52546.wav");   // Ëñ¨Ëé¢„ÅåËêΩ„Å°„ÇãÈü≥„ÄÇ
-	g_soundEngine->ResistWaveFileBank(7, "Assets/sound/audiostock_206894.wav");  // Âºæ„ÅÆË£ÖÂ°´Èü≥„ÄÇ
-	g_soundEngine->ResistWaveFileBank(8, "Assets/sound/audiostock_161061.wav");  // „Ç∑„É™„É≥„ÉÄ„ÉºÈü≥
-	g_soundEngine->ResistWaveFileBank(9, "Assets/sound/audiostock_1667690.wav");  // „Éó„É¨„Ç§„É§„Éº„ÅÆË∂≥Èü≥
-	g_soundEngine->ResistWaveFileBank(10, "Assets/sound/audiostock_857193.wav");  // zombie„ÅÆË∂≥Èü≥
+	//.wavÉtÉ@ÉCÉãÇì«Ç›çûÇﬁÅB
+	// å¯â âπ
+	g_soundEngine->ResistWaveFileBank(0, "Assets/sound/audiostock_6925.wav");    // zombieÇÃëßå≠Ç¢ÅB
+	g_soundEngine->ResistWaveFileBank(1, "Assets/sound/audiostock_40269.wav");   // é®ñ¬ÇËBGMÅB
+	g_soundEngine->ResistWaveFileBank(2, "Assets/sound/audiostock_857193.wav");  // zombieÇÃï‡Ç≠âπÅB
+	g_soundEngine->ResistWaveFileBank(3, "Assets/sound/audiostock_1140989.wav"); // zombieÇÃã©Ç—ê∫ÅB
+	g_soundEngine->ResistWaveFileBank(4, "Assets/sound/audiostock_1408898.wav"); // î≠ñCâπÅB
+	g_soundEngine->ResistWaveFileBank(5, "Assets/sound/audiostock_1708523.wav"); // ÉWÉÉÉìÉvÉXÉPÉAÅB
+	g_soundEngine->ResistWaveFileBank(6, "Assets/sound/audiostock_52546.wav");   // ñÚ‰∞Ç™óéÇøÇÈâπÅB
+	g_soundEngine->ResistWaveFileBank(7, "Assets/sound/audiostock_206894.wav");  // íeÇÃï‚è[âπÅB
+	g_soundEngine->ResistWaveFileBank(8, "Assets/sound/audiostock_161061.wav");  // ÉVÉäÉìÉ_Å[âπ
+	g_soundEngine->ResistWaveFileBank(9, "Assets/sound/audiostock_1667690.wav");  // ÉvÉåÉCÉÑÅ[ÇÃë´âπ
+	g_soundEngine->ResistWaveFileBank(10, "Assets/sound/audiostock_857193.wav");  // zombieÇÃë´âπ
+	g_soundEngine->ResistWaveFileBank(11, "Assets/sound/audiostock_809791.wav");  // ÉXÉCÉbÉ`ÇâüÇµÇΩâπ
+	g_soundEngine->ResistWaveFileBank(12, "Assets/sound/audiostock_785183.wav");  // ÉhÉAÇ™äJÇ≠âπ
+	g_soundEngine->ResistWaveFileBank(13, "Assets/sound/audiostock_1634634.wav");  // ÉAÉCÉeÉÄÇèEÇ§âπ
 
 	return true;
 
@@ -24,9 +27,15 @@ bool SEManager::Start()
 
 void SEManager::Update()
 {
-    Player* player = FindGO<Player>("player");
+    // PlayeråüçıÇÕñàÉtÉåÅ[ÉÄçsÇÌÇ∏ÅAàÍíËä‘äuÇ≈ÉLÉÉÉbÉVÉÖçXêVÇ∑ÇÈ
+    m_playerCacheTimer -= g_gameTime->GetFrameDeltaTime();
+    if (m_player == nullptr || m_playerCacheTimer <= 0.0f)
+    {
+        m_player = FindGO<Player>("player");
+        m_playerCacheTimer = 0.5f;
+    }
 
-    // ÈÄöÂ∏∏SE„ÅÆÁÆ°ÁêÜ
+    // í èÌSEÇÃä«óù
     for (auto it = m_oneShotSEList.begin();
         it != m_oneShotSEList.end();)
     {
@@ -45,12 +54,13 @@ void SEManager::Update()
             continue;
         }
 
-        if (player != nullptr)
+        if (m_player != nullptr)
         {
             float volume = CalculateVolume(
                 soundSource->GetPosition(),
-                player->GetPosition(),
-                it->maxDistance
+                m_player->GetPosition(),
+                it->maxDistance,
+                it->baseVolume
             );
 
             soundSource->SetVolume(volume);
@@ -59,8 +69,8 @@ void SEManager::Update()
         ++it;
     }
 
-    // „É´„Éº„ÉóSE„ÅÆÈü≥ÈáèÊõ¥Êñ∞
-    if (player != nullptr)
+    // ÉãÅ[ÉvSEÇÃâπó çXêV
+    if (m_player != nullptr)
     {
         for (auto& se : m_seList)
         {
@@ -68,8 +78,9 @@ void SEManager::Update()
 
             float volume = CalculateVolume(
                 se.soundSource->GetPosition(),
-                player->GetPosition(),
-                se.maxDistance
+                m_player->GetPosition(),
+                se.maxDistance,
+                se.baseVolume
             );
 
             se.soundSource->SetVolume(volume);
@@ -81,7 +92,8 @@ void SEManager::Update()
 float SEManager::CalculateVolume(
     const Vector3& soundPosition,
     const Vector3& playerPosition,
-    float maxDistance
+    float maxDistance,
+    float baseVolume
 )
 {
     Vector3 distance = soundPosition - playerPosition;
@@ -92,14 +104,15 @@ float SEManager::CalculateVolume(
         return 0.0f;
     }
 
-    return 1.0f - length / maxDistance;
+    return (1.0f - length / maxDistance) * baseVolume;
 }
 
 
 SoundSource* SEManager::PlaySE(
     int soundNumber,
     const Vector3& soundPosition,
-    float maxDistance
+    float maxDistance,
+    float baseVolume
 )
 {
     SoundSource* soundSource = NewGO<SoundSource>(0);
@@ -107,13 +120,17 @@ SoundSource* SEManager::PlaySE(
     soundSource->SetAutoDelete(false);
     soundSource->SetPosition(soundPosition);
 
-    Player* player = FindGO<Player>("player");
-    if (player != nullptr)
+    if (m_player == nullptr)
+    {
+        m_player = FindGO<Player>("player");
+    }
+    if (m_player != nullptr)
     {
         float volume = CalculateVolume(
             soundPosition,
-            player->GetPosition(),
-            maxDistance
+            m_player->GetPosition(),
+            maxDistance,
+            baseVolume
         );
         soundSource->SetVolume(volume);
     }
@@ -123,6 +140,7 @@ SoundSource* SEManager::PlaySE(
     SEData seData;
     seData.soundSource = soundSource;
     seData.maxDistance = maxDistance;
+    seData.baseVolume = baseVolume;
     m_oneShotSEList.push_back(seData);
 
     return soundSource;
@@ -150,7 +168,8 @@ void SEManager::StopSE(SoundSource* soundSource)
 SoundSource* SEManager::PlayLoopSE(
     int soundNumber,
     const Vector3& soundPosition,
-    float maxDistance
+    float maxDistance,
+    float baseVolume
 )
 {
     SoundSource* soundSource = NewGO<SoundSource>(0);
@@ -161,6 +180,7 @@ SoundSource* SEManager::PlayLoopSE(
     SEData seData;
     seData.soundSource = soundSource;
     seData.maxDistance = maxDistance;
+    seData.baseVolume = baseVolume;
     m_seList.push_back(seData);
 
     return soundSource;
@@ -196,7 +216,7 @@ void SEManager::UpdateLoopSEPosition(
 
 void SEManager::StopAllSE()
 {
-    // ÈÄöÂ∏∏SE„ÇíÂÅúÊ≠¢
+    // í èÌSEÇí‚é~
     for (auto& se : m_oneShotSEList)
     {
         if (se.soundSource != nullptr)
@@ -207,7 +227,7 @@ void SEManager::StopAllSE()
     }
     m_oneShotSEList.clear();
 
-    // „É´„Éº„ÉóSE„ÇíÂÅúÊ≠¢
+    // ÉãÅ[ÉvSEÇí‚é~
     for (auto& se : m_seList)
     {
         if (se.soundSource != nullptr)

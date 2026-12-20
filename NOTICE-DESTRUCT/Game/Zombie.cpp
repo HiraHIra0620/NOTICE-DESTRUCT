@@ -2,40 +2,183 @@
 #include "Zombie.h"
 #include "Player.h"
 #include "SEManager.h"
+#include "Game.h"
 /// 
-/// æ•µ1ã®è¨­å®š
+/// “G1‚Ìİ’è
 ///
 namespace
 {
-	int   ENEMY_HP      = 3;        // ä½“åŠ›
-	float MOVE_SPEED    = 250.0;    // ç§»å‹•é€Ÿåº¦
-	float SIGHT_TIME    = 7.0f;     // è¦‹å¤±ã£ã¦ã‹ã‚‰ã®è¿½è·¡æ™‚é–“
-	float VIEW_DISTANCE = 2500.0f;  // è¦–èªè·é›¢
-	float FIELD_VIEW    = 130.0f;   // è¦–é‡è§’
-	float EYE_HIGHT     = 100.0f;   // ç›®ã®é«˜ã•
+	int   ENEMY_HP      = 3;        // ‘Ì—Í
+	float MOVE_SPEED    = 770.0;    // ’ÇÕ‚ÌˆÚ“®‘¬“x
+	float WANDER_SPEED  = 520.0f;   // œpœj‚ÌˆÚ“®‘¬“x
+	float SIGHT_TIME    = 25.0f;     // Œ©¸‚Á‚Ä‚©‚ç‚Ì’ÇÕŠÔ
+	float VIEW_DISTANCE = 4500.0f;  // ‹”F‹——£
+	float FIELD_VIEW    = 130.0f;   // ‹–ìŠp
+	float EYE_HIGHT     = 100.0f;   // –Ú‚Ì‚‚³
+
+	// œpœjİ’è
+	float WANDER_RADIUS_MIN = 200.0f;
+	float WANDER_RADIUS_MAX = 900.0f;
+	float WANDER_WAIT_MIN   = 1.5f;
+	float WANDER_WAIT_MAX   = 3.5f;
+	float WANDER_ARRIVE_DIST = 80.0f;
 };
 
 bool Zombie::OnStart()
 {
-	// ä½“åŠ›è¨­å®š
+	// ‘Ì—Íİ’è
 	m_hp = ENEMY_HP;
 	
-	// è¦–è¦šè¨­å®š
+	// ‹ŠEİ’è
 	SetVision(
 		VIEW_DISTANCE, 
 		FIELD_VIEW,
 		EYE_HIGHT);
 
-	// è¦–ç•Œã¯ON
+	// ‹ŠE‚ğON
 	SetUseVision(true);
 
-	// 3ç§’é–“è¿½è·¡ã‚’ç¶šã‘ã‚‹
-	SetLostSightTime(3.0f);
+	// ‰½•b‚©‚ÌŠÔ’ÇÕ‚ğ‘±‚¯‚é
+	SetLostSightTime(SIGHT_TIME);
 
 	m_seManager = FindGO<SEManager>("seManager");
-	m_breathSE = m_seManager->PlayLoopSE(0, m_position);
+	m_player = FindGO<Player>("player");
+	m_breathSE = m_seManager ? m_seManager->PlayLoopSE(0, m_position,3000.0f) : nullptr;
+
+	// œpœj‚ÌŠî€ˆÊ’u
+	m_spawnPosition = m_position;
+	m_hasWanderTarget = false;
+	m_wanderWaitTimer = 0.5f; // ŠJn’¼Œã‚É­‚µ‘Ò‚Á‚Ä‚©‚çœpœjŠJn
+	m_wanderRepathTimer = 0.0f;
+
+	if (!m_rngInitialized)
+	{
+		std::random_device rd;
+		m_rng.seed(rd());
+		m_rngInitialized = true;
+	}
 
 	return true;
+}
+
+bool Zombie::TryPickNewWanderTarget()
+{
+	if (m_naviMesh == nullptr) {
+		return false;
+	}
+
+	std::uniform_real_distribution<float> angleDist(0.0f, 6.28318530718f);
+	std::uniform_real_distribution<float> radiusDist(WANDER_RADIUS_MIN, WANDER_RADIUS_MAX);
+
+	// ƒ‰ƒ“ƒ_ƒ€‚È–Ú•WŒó•â‚ğ‚¢‚­‚Â‚©‚µ‚ÄAŒo˜H‚ªì‚ê‚é“_‚ğÌ—p‚·‚é
+	for (int i = 0; i < 8; i++)
+	{
+		const float angle = angleDist(m_rng);
+		const float radius = radiusDist(m_rng);
+		Vector3 candidate = m_spawnPosition;
+		candidate.x += cosf(angle) * radius;
+		candidate.z += sinf(angle) * radius;
+		candidate.y = m_position.y;
+
+		// ‹ß‚·‚¬‚éŒó•â‚ÍÌ‚Ä‚é
+		Vector3 diff = candidate - m_position;
+		diff.y = 0.0f;
+		if (diff.Length() < 150.0f) {
+			continue;
+		}
+
+		if (UpdatePathToTarget(candidate, true, 99999.0f, 0.0f))
+		{
+			m_wanderTarget = candidate;
+			m_hasWanderTarget = true;
+			m_wanderRepathTimer = 0.5f;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void Zombie::UpdateWander()
+{
+	// “’B¨‘Ò‹@¨Ä’Š‘I¨ˆÚ“®
+	if (!m_hasWanderTarget)
+	{
+		m_wanderWaitTimer -= g_gameTime->GetFrameDeltaTime();
+		if (m_wanderWaitTimer > 0.0f)
+		{
+			// ‘Ò‹@’†
+			if (m_footstepSE != nullptr && m_seManager != nullptr)
+			{
+				m_seManager->StopLoopSE(m_footstepSE);
+				m_footstepSE = nullptr;
+			}
+			return;
+		}
+
+		if (TryPickNewWanderTarget() == false)
+		{
+			// ¸”s‚µ‚½‚ç­‚µ‘Ò‚Á‚ÄÄs
+			m_wanderWaitTimer = 1.0f;
+			return;
+		}
+	}
+
+	// –Ú•W‚Ü‚Å‚Ì‹——£”»’è
+	Vector3 toTarget = m_wanderTarget - m_position;
+	toTarget.y = 0.0f;
+	if (toTarget.Length() <= WANDER_ARRIVE_DIST)
+	{
+		m_hasWanderTarget = false;
+		ClearPath();
+
+		std::uniform_real_distribution<float> waitDist(WANDER_WAIT_MIN, WANDER_WAIT_MAX);
+		m_wanderWaitTimer = waitDist(m_rng);
+
+		if (m_footstepSE != nullptr && m_seManager != nullptr)
+		{
+			m_seManager->StopLoopSE(m_footstepSE);
+			m_footstepSE = nullptr;
+		}
+		return;
+	}
+
+	// Œo˜H‚ÌÄ’Tõ‚ÍŠÔˆø‚­i’Œ‚ª‘½‚¢ƒXƒe[ƒWŒü‚¯‚É•‰‰×—}§j
+	m_wanderRepathTimer -= g_gameTime->GetFrameDeltaTime();
+	if (m_wanderRepathTimer <= 0.0f)
+	{
+		m_wanderRepathTimer = 0.75f;
+		UpdatePathToTarget(m_wanderTarget, false, 99999.0f, 0.75f);
+	}
+
+	MoveAlongPath(WANDER_SPEED);
+
+	// œpœj’†‚Ì‘«‰¹
+	if (m_seManager != nullptr)
+	{
+		if (m_isPathCreated)
+		{
+			if (m_footstepSE == nullptr)
+			{
+				m_footstepSE = m_seManager->PlayLoopSE(10, m_position,4000.0f);
+			}
+			else
+			{
+				m_seManager->UpdateLoopSEPosition(m_footstepSE, m_position);
+			}
+		}
+		else
+		{
+			// Œo˜H‚ªØ‚ê‚½‚çÄ’Š‘I‘Ò‚¿‚É‚·‚é
+			m_hasWanderTarget = false;
+			m_wanderWaitTimer = 0.5f;
+			if (m_footstepSE != nullptr)
+			{
+				m_seManager->StopLoopSE(m_footstepSE);
+				m_footstepSE = nullptr;
+			}
+		}
+	}
 }
 
 void Zombie::Update()
@@ -46,13 +189,22 @@ void Zombie::Update()
 	}
 	else if (!m_isChasing)
 	{
-		m_modelRender.PlayAnimation(enAnimationClip_idle, 0.2f);
+		// œpœj’†‚àRunƒAƒjƒ‚ğg‚¤iˆÚ“®‚µ‚Ä‚¢‚È‚¢‘Ò‹@‚Íidlej
+		if (m_hasWanderTarget && m_isPathCreated)
+		{
+			m_modelRender.PlayAnimation(enAnimationClip_Run, 0.2f);
+		}
+		else
+		{
+			m_modelRender.PlayAnimation(enAnimationClip_idle, 0.2f);
+		}
 	}
-	else if (m_isChasing)
+	else
 	{
 		m_modelRender.PlayAnimation(enAnimationClip_Run, 0.2f);
 	}
 
+	// ƒ‚ƒfƒ‹XVEˆÊ’u”½‰f‚Í–ˆƒtƒŒ[ƒ€s‚¤(€–SƒAƒjƒÄ¶‚Ì‚½‚ß)
 	UpdateCommon();
 	
 	if (m_breathSE != nullptr && m_seManager != nullptr)
@@ -65,60 +217,70 @@ void Zombie::Update()
 		if (m_breathSE != nullptr && m_seManager != nullptr)
 		{
 			m_seManager->StopLoopSE(m_breathSE);
+			m_breathSE = nullptr;
+		}
+		if (m_footstepSE != nullptr && m_seManager != nullptr)
+		{
 			m_seManager->StopLoopSE(m_footstepSE);
-
 			m_footstepSE = nullptr;
 		}
 
-		if (m_isDeathAnimationFinished && !IsInScreen())
+		// €–SƒAƒjƒ‚ªI‚í‚èA‰æ–ÊŠO‚Éo‚½‚çíœ
+		if (!m_modelRender.IsPlayingAnimation() && !IsInScreen())
 		{
+			Game* game = FindGO<Game>("game");
+			if (game != nullptr) { game->RemoveEnemy(this); }
 			m_physicsGhostObject.Release();
 			DeleteGO(this);
 		}
 		return;
 	}
 
-
-	
-
 	if (m_isJumscareStarted) return;
 
-	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’è¦–èªã§ãã‚‹ã‹åˆ¤å®š
-	m_canSeePlayer = CanSeePlayer();
+	// ƒvƒŒƒCƒ„[‚ª‹”F‚Å‚«‚é‚©Šm”Fi–ˆƒtƒŒ[ƒ€‚ÌRayTest‚ğ”ğ‚¯‚é‚½‚ßŠÔˆø‚­j
+	m_player = FindGO<Player>("player");
+	const float dt = g_gameTime->GetFrameDeltaTime();
+	m_visionCheckTimer -= dt;
+	if (m_visionCheckTimer <= 0.0f)
+	{
+		m_visionCheckTimer = 0.1f; // 0.1•b‚²‚Æ‚É‹”F”»’è
+		m_canSeePlayer = CanSeePlayer();
+	}
 
-	// è¿½è·¡å‡¦ç†
+	// ’ÇÕŠÇ—
 	UpdateChase();
 	
 
 	///
-	/// ã‚¾ãƒ³ãƒ“å›ºæœ‰ã®æ›´æ–°å‡¦ç†
+	/// ƒ]ƒ“ƒr“Á—L‚ÌXVˆ—
 	///
 
 
-	// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’ç™ºè¦‹ã—ã¦ã„ã‚‹ãªã‚‰
-	// è¿½è·¡ã—ã¦ã„ãªã„ãªã‚‰çµ‚äº†
-
+	// ’ÇÕ‚µ‚Ä‚¢‚È‚¢‚È‚çœpœj
 	if (!m_isChasing)
 	{
+		UpdateWander();
 		return;
 	}
 		
-    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã‚’å–å¾—
-	Player* player = FindGO<Player>("player");
-
-	if (player == nullptr)
+	if (m_player == nullptr)
 	{
 		return;
 	}
 
-	// çµŒè·¯ã‚’æ›´æ–°
+	// ’ÇÕŠJn‚Íœpœjó‘Ô‚ğƒŠƒZƒbƒg
+	m_hasWanderTarget = false;
+	m_wanderWaitTimer = 0.0f;
+
+	// Œo˜H‚ğXVi“à•”‚ÅÄ’Tõ•p“x‚ğŠÔˆø‚­j
 	UpdatePath();
 
-	// çµŒè·¯ã«æ²¿ã£ã¦ç§»å‹•
+	// Œo˜H‚É‰ˆ‚Á‚ÄˆÚ“®
 	MoveAlongPath(MOVE_SPEED);
 
 
-	// è¶³éŸ³ã®å†ç”Ÿãƒ»åœæ­¢
+	// ‘«‰¹‚ÌÄ¶E’â~
 	if (m_seManager != nullptr)
 	{
 		if (m_isPathCreated)
@@ -146,7 +308,6 @@ void Zombie::Update()
 
 void Zombie::OnDead()
 {
-	
-	
-	m_isDeathAnimationFinished = true;
+	// ‘¦íœ‚¹‚¸A€–SƒAƒjƒÄ¶Š®—¹ + ‰æ–ÊŠO‚Åíœ‚·‚é
+	m_isDeathAnimationFinished = false;
 }

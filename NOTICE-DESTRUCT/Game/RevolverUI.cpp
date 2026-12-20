@@ -30,6 +30,10 @@ void RevolverUI::Update()
 {
 	m_itmeManager = FindGO<ItmeManager>("itmeManager");
 	m_itme = FindGO<Itme>("itme");
+	if (m_itme == nullptr || m_itmeManager == nullptr)
+	{
+		return;
+	}
 
 	m_cylinderRender.SetPosition(Vector3(0.0f + m_slideOffsetX, 0.0f, 0.0f));
 	m_commandBaseRender.SetPosition(Vector3(-320.0f + m_slideOffsetX, 0.0f, 0.0f));
@@ -155,7 +159,7 @@ void RevolverUI::CommandCollar(int selct)
 void RevolverUI::CylinderAndBlletMove()
 {
 	///
-	// 回転の処理
+	// 回転の処琁E
 	///
 
 	float targetAngle = (-60.0f * m_itme->m_currentChamber);

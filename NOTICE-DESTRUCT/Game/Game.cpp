@@ -13,9 +13,12 @@
 #include "Switch.h"
 #include "SEManager.h"
 
-/// <summary>
-/// 遐ょｵ舌・繧ｹ繝励Λ繧､繝・
-/// </summary>
+namespace
+{
+	// タイトル→ゲーム開始時のロードを段階的に進めるための状態
+	// （重い処理を1フレームにまとめず、ロード画面を表示してから進行する）
+}
+
 const char* staticFiles[3] =
 {
 	"Assets/modelData/UI_Folder/SnowNoise1.DDS",
@@ -30,30 +33,46 @@ bool Game::Start()
 	m_seManager = NewGO<SEManager>(0, "seManager");
 
 	m_modelRender.Init("Assets/modelData/TestObject.tkm");
-	m_startSprite.Init("Assets/modelData/UI_Folder/Title.DDS",1000.0f,1100.0f);
+	m_startSprite.Init("Assets/modelData/UI_Folder/Title.DDS", 1000.0f, 1100.0f);
 	m_overMenuSprite.Init("Assets/modelData/UI_Folder/GameOver.DDS", 1100.0f, 1000.0f);
-	m_selectFrame.Init("Assets/modelData/UI_Folder/Select.DDS",500.0f,500.0f);
+	m_selectFrame.Init("Assets/modelData/UI_Folder/Select.DDS", 500.0f, 500.0f);
 	m_blackBoard.Init("Assets/modelData/UI_Folder/Blackboard.DDS", 4000.0f, 2000.0f);
-	
-	m_overMenuSprite.SetPosition(Vector3 (-400.0f,50.0f,0.0f));
-	m_startSprite.SetPosition(Vector3(-560.0f,0.0f,0.0f));
+	m_blackBoard.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+	m_blackBoard.Update();
 
-	m_selectFrame.SetMulColor(
-		Vector4(1.0f, 1.0f, 1.0f, 0.5f)
-	);
+	m_overMenuSprite.SetPosition(Vector3(-400.0f, 50.0f, 0.0f));
+	m_startSprite.SetPosition(Vector3(-560.0f, 0.0f, 0.0f));
+
+	m_selectFrame.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 0.5f));
 	m_selectFrame.Update();
 
-	for (int i = 0;i < 3;i++) {
+	for (int i = 0; i < 3; i++) {
 		m_staticSprite[i].Init(staticFiles[i], 3000.0f, 1400.f);
-
-		m_staticSprite[i].SetMulColor(
-			Vector4(1.0f, 1.0f, 1.0f, 0.0f)
-		);
-
+		m_staticSprite[i].SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 0.0f));
 		m_staticSprite[i].Update();
 	}
 
-	m_seManager = FindGO<SEManager>("seManager");
+	// ロード画面用フォント
+	m_loadingFont.SetText(L"NOW LOADING");
+	m_loadingFont.SetPosition(-220.0f, 40.0f, 0.0f);
+	m_loadingFont.SetScale(1.2f);
+	m_loadingFont.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+	m_loadingTipFont.SetText(L"Please wait...");
+	m_loadingTipFont.SetPosition(-140.0f, -40.0f, 0.0f);
+	m_loadingTipFont.SetScale(0.7f);
+	m_loadingTipFont.SetColor(0.8f, 0.8f, 0.8f, 1.0f);
+
+	// Clear screen fonts
+	m_clearMainFont.SetText(L"VIDEO PLAYBACK ENDED");
+	m_clearMainFont.SetPosition(-420.0f, 140.0f, 0.0f);
+	m_clearMainFont.SetScale(2.0f);
+	m_clearMainFont.SetColor(0.4f, 1.0f, 0.4f, 1.0f);
+
+	m_clearBackFont.SetText(L"BACK TO TITLE");
+	m_clearBackFont.SetPosition(-160.0f, -100.0f, 0.0f);
+	m_clearBackFont.SetScale(1.2f);
+	m_clearBackFont.SetColor(0.4f, 1.0f, 0.4f, 1.0f);
 
 	return true;
 }
@@ -66,6 +85,10 @@ void Game::Update()
 	case enGameState::Title:
 		UpdateTitle();
 		break;
+
+	case enGameState::Loading:
+		UpdateLoading();
+		break;
 		
 	case enGameState::InGame:
 		UpdateInGame();
@@ -76,7 +99,6 @@ void Game::Update()
 		break;
 
 	case enGameState::GameOver:
-
 		UpdateGameOver();
 		break;
 
@@ -92,221 +114,328 @@ void Game::Update()
 
 void Game::UpdateTitle()
 {
-	m_selectFrame.SetScale(
-		Vector3(3.5f, 2.0f, 1.0f)
-	);
+	m_selectFrame.SetScale(Vector3(3.5f, 2.0f, 1.0f));
 
-	// 荳雁・蜉・
+	// 上
 	if (g_pad[0]->IsTrigger(enButtonUp))
 	{
 		m_titleSelectedIndex--;
-
 		if (m_titleSelectedIndex < 0)
 		{
 			m_titleSelectedIndex = 1;
 		}
 	}
 
-	// 荳句・蜉・
+	// 下
 	if (g_pad[0]->IsTrigger(enButtonDown))
 	{
 		m_titleSelectedIndex++;
-
 		if (m_titleSelectedIndex >= 2)
 		{
 			m_titleSelectedIndex = 0;
 		}
 	}
 
-	// 驕ｸ謚樊棧縺ｮ菴咲ｽｮ繧呈峩譁ｰ
-	m_selectFrame.SetPosition(
-		m_menuPosition[m_titleSelectedIndex]
-	);
+	// 選択枠の位置を更新
+	m_selectFrame.SetPosition(m_menuPosition[m_titleSelectedIndex]);
 
 	if (g_pad[0]->IsTrigger(enButtonB))
 	{
 		if (m_titleSelectedIndex == 0)
 		{
-			InStartGame();
-
-			ChangeGameState(enGameState::InGame);
+			// ロード画面を出してから段階的にゲーム開始処理を行う
+			StartNewGameLoad();
 		}
 		else if (m_titleSelectedIndex == 1)
 		{
-
+			// 説明表示は未実装
 		}
 	}
 
 	m_blackBoard.Update();
 	m_startSprite.Update();
 	m_selectFrame.Update();
-
 }
 
 
-void Game::InStartGame()
+void Game::StartLoading()
 {
-	///
-	/// 繧ｲ繝ｼ繝髢句ｧ区凾縺ｮ蛻晄悄蛹・
-	/// 
+	StartNewGameLoad();
+}
 
-	// 貍泌・縺ｮ鬆・分繧貞・譛溷喧
+void Game::StartNewGameLoad()
+{
+	// クリア地点/アイテムをリセット(レベルに配置があれば上書き/生成される)
+	m_hasClearPoint = false;
+	m_clearTransitionDelayFrames = 0;
+	m_clearFadeTimer = 0.0f;
+	m_isClearFadeDone = false;
+	m_clearSelectedIndex = 0;
+	m_blackBoard.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+	m_blackBoard.Update();
+	m_ammos.clear();
+	m_groundItmes.clear();
+
+	// 状態初期化
 	m_gameOverPhase = enGameOverPhase::Jumpscare;
-	
-	
-
 	m_gameOverTimer = 0.0f;
 	m_staticTimer = 0.0f;
 	m_staticAlpha = 0.0f;
 	m_staticIndex = 0;
 	m_jumpscareTimer = 0.0f;
 
-	m_mainCamera = NewGO<MainCamera>(0, "mainCamera");
-	m_itmeManager = NewGO<ItmeManager>(0, "itmeManager");
+	// ロード画面の初期化
+	m_loadStep = enLoadStep_CreateCore;
+	m_loadingDotTimer = 0.0f;
+	m_loadingDotCount = 0;
+	m_waitOneFrameForLoadingDraw = true;
+	m_loadingFont.SetText(L"NOW LOADING");
+	m_loadingTipFont.SetText(L"Preparing...");
 
-	m_stage = NewGO<Stage>(0, "stage");
+	ChangeGameState(enGameState::Loading);
+}
 
-	m_groundItme = NewGO<GroundItme>(0, "groundItme");
-	m_groundItme->SetPosition(Vector3(0.0f, 0.0f, 7000.0f));
-
-
-	for (int i = 0;i <= 2;i++)
+void Game::UpdateLoading()
+{
+	// ドットアニメーション
+	m_loadingDotTimer += g_gameTime->GetFrameDeltaTime();
+	if (m_loadingDotTimer >= 0.35f)
 	{
-		m_ammo[i] = NewGO<Ammo>(0, "ammo");
-		m_ammo[i]->SetPosition(Vector3(2000.0f + 2000 * i, 0.0f, 0.0f));
+		m_loadingDotTimer = 0.0f;
+		m_loadingDotCount = (m_loadingDotCount + 1) % 4;
 	}
 
-	//繝ｬ繝吶Ν繧呈ｧ狗ｯ峨☆繧九・
-	m_levelRender.Init("Assets/level/MainLevel.tkl", [&](LevelObjectData& objData) {
+	const wchar_t* dots[] = { L"", L".", L"..", L"..." };
+	wchar_t text[64];
+	swprintf_s(text, L"NOW LOADING%s", dots[m_loadingDotCount]);
+	m_loadingFont.SetText(text);
 
-		if (objData.ForwardMatchName(L"Door") == true) {
+	// 最初の1フレームは描画を優先して、ロード画面を見せる
+	if (m_waitOneFrameForLoadingDraw)
+	{
+		m_waitOneFrameForLoadingDraw = false;
+		return;
+	}
 
-			auto door = NewGO<Door>(0,"door");
+	ExecuteLoadStep();
+}
 
-			//驟咲ｽｮ蠎ｧ讓吶√せ繧ｱ繝ｼ繝ｫ縲∝屓霆｢繧貞叙蠕励☆繧九・
-			for (int i = 0; i < 3; i++)
-			{
-				door->m_position[i] = objData.position;
+void Game::ExecuteLoadStep()
+{
+	switch (m_loadStep)
+	{
+	case enLoadStep_CreateCore:
+		// カメラ・マネージャ・ステージ等を先に生成
+		m_mainCamera = NewGO<MainCamera>(0, "mainCamera");
+		m_itmeManager = NewGO<ItmeManager>(0, "itmeManager");
+		m_stage = NewGO<Stage>(0, "stage");
+
+		// Ammo/GroundItem/ClearPoint はレベル(MainLevel.tkl)側の配置を使用する。
+		// (レベルに無い場合のフォールバックは必要ならここに追加)
+
+		m_loadingTipFont.SetText(L"Building level...");
+		m_loadStep = enLoadStep_Level;
+		break;
+
+	case enLoadStep_Level:
+		// レベル構築（重い処理）: ロード画面表示後に実行する
+		m_levelRender.Init("Assets/level/MainLevel.tkl", [&](LevelObjectData& objData) {
+
+			if (objData.ForwardMatchName(L"Door") == true) {
+
+				auto door = NewGO<Door>(0, "door");
+
+				// 配置座標、スケール、回転を取得する。
+				for (int i = 0; i < 3; i++)
+				{
+					door->m_position[i] = objData.position;
+				}
+
+				door->m_scale = objData.scale;
+				door->m_rotation = objData.rotation;
+
+				//後で削除するために、プッシュしておく。
+				m_doors.push_back(door);
+
+				door->SetNumber(objData.number);
+
+				//trueにすると、レベルの方でモデルが読み込まれない。
+				return true;
 			}
+			else if (objData.ForwardMatchName(L"ControlDevic") == true) {
 
-			door->m_scale = objData.scale;
-			door->m_rotation = objData.rotation;
-			
-			//後で削除するために、プッシュしておく。
-			m_doors.push_back(door);
+				auto sw = NewGO<Switch>(0, "switch");
 
-			door->SetNumber(objData.number);
+				sw->m_position = objData.position;
+				sw->m_scale = objData.scale;
+				sw->m_rotation = objData.rotation;
 
-			//trueにすると、レベルの方でモデルが読み込まれない。
+				//後で削除するために、プッシュしておく。
+				m_switchs.push_back(sw);
+
+				sw->SetNumber(objData.number);
+
+				return true;
+			}
+			else if (objData.EqualObjectName(L"Player") == true)
+			{
+				auto player = NewGO<Player>(0, "player");
+
+				player->m_position = objData.position;
+				player->m_rotation = objData.rotation;
+				m_player = player;
+
+				return true;
+			}
+			else if (objData.EqualObjectName(L"Enemy") == true || objData.EqualObjectName(L"Zombie") == true)
+			{
+				// EnemyBaseは抽象クラスなので生成できない。具体クラス(Zombie)を生成する。
+				auto zombie = NewGO<Zombie>(0, "zombie");
+
+				Vector3 scale = objData.scale * 1.5f;
+				const bool invalidScale =
+					(fabsf(scale.x) < 0.001f || fabsf(scale.y) < 0.001f || fabsf(scale.z) < 0.001f);
+				if (invalidScale)
+				{
+					// レベル側でスケール未設定の場合のデフォルト
+					scale = Vector3::One * 2.0f;
+				}
+
+				zombie->m_position = objData.position;
+				zombie->m_scale = scale;
+				zombie->m_rotation = objData.rotation;
+				zombie->SetNaviMesh(&m_stage->GetNaviMesh());
+
+				m_enemyBase.push_back(zombie);
+
+				return true;
+			}
+			else if (objData.EqualObjectName(L"ClearPoint") == true || objData.ForwardMatchName(L"ClearPoint") == true)
+			{
+				m_clearPosition = objData.position;
+				m_hasClearPoint = true;
+				return true;
+			}
+			else if (objData.EqualObjectName(L"Ammo") == true || objData.ForwardMatchName(L"Ammo") == true)
+			{
+				auto ammo = NewGO<Ammo>(0, "ammo");
+				ammo->m_position=(objData.position);
+				ammo->m_rotation=(objData.rotation);
+				// レベル側スケールが極端/不正だと見えないことがあるため、まず等倍で表示する
+				ammo->m_scale = (Vector3::One * 7.0f);
+				m_ammos.push_back(ammo);
+				return true;
+			}
+			else if (objData.EqualObjectName(L"GroundItem") == true || objData.ForwardMatchName(L"GroundItem") == true
+				|| objData.EqualObjectName(L"GroundItme") == true || objData.ForwardMatchName(L"GroundItme") == true)
+			{
+				auto groundItem = NewGO<GroundItme>(0, "groundItme");
+				groundItem->m_position = (objData.position);
+				groundItem->m_rotation = (objData.rotation);
+				// レベル側スケールが極端/不正だと見えないことがあるため、まず等倍で表示する
+				groundItem->m_scale = (Vector3::One * 7.0f);
+				m_groundItmes.push_back(groundItem);
+				return true;
+			}
 			return true;
-		}
-		else if (objData.ForwardMatchName(L"ControlDevic") == true) {
-
-			auto sw = NewGO<Switch>(0,"switch");
-
-			sw->m_position = objData.position;
-			sw->m_scale = objData.scale;
-			sw->m_rotation = objData.rotation;
-
-			//蠕後〒蜑企勁縺吶ｋ縺溘ａ縺ｫ縲√・繝・す繝･縺励※縺翫￥縲・
-			m_switchs.push_back(sw);
-
-			sw->SetNumber(objData.number);
-
-			//trueにすると、レベルの方でモデルが読み込まれない。
-			return true;
-		}
-		else if (objData.EqualObjectName(L"Player") == true)
-		{
-			auto player = NewGO<Player>(0, "player");
-
-			player->m_position = objData.position;
-			player->m_rotation = objData.rotation;
-			m_player = player;
-
-			return true;
-		}
-		else if (objData.EqualObjectName(L"Enemy") == true || objData.EqualObjectName(L"Zombie") == true)
-		{
-			// EnemyBase縺ｯ謚ｽ雎｡繧ｯ繝ｩ繧ｹ縺ｪ縺ｮ縺ｧ逕滓・縺ｧ縺阪↑縺・ょ・菴薙け繝ｩ繧ｹ(Zombie)繧堤函謌舌☆繧九・
-			auto zombie = NewGO<Zombie>(0, "zombie");
-
-			zombie->m_position = objData.position;
-			zombie->m_scale = objData.scale * 1.5f;
-			zombie->m_rotation = objData.rotation;
-			zombie->SetNaviMesh(&m_stage->GetNaviMesh());
-
-			m_enemyBase.push_back(zombie);
-
-			return true;
-		}
-		return true;
 		});
 
-	///
-	/// 繝ｩ繧､繝・ぅ繝ｳ繧ｰ險ｭ螳・
-	///
-	
-	// IBL繧定ｨｭ螳壹・迴ｾ蝨ｨ縺ｯ縺ｪ縺励・
-	g_renderingEngine->DisableIBLTextureForAmbient();
+		m_loadingTipFont.SetText(L"Finalizing...");
+		m_loadStep = enLoadStep_LightAndSound;
+		break;
 
-	// 繧｢繝ｳ繝薙お繝ｳ繝医Λ繧､繝医ｒ險ｭ螳壹・
-	g_renderingEngine->SetAmbient(Vector3(0.000001f, 0.000001f, 0.000001f));
+	case enLoadStep_LightAndSound:
+		// ライティング等
+		g_renderingEngine->DisableIBLTextureForAmbient();
+		g_renderingEngine->SetAmbient(Vector3(0.000001f, 0.000001f, 0.000001f));
+		g_renderingEngine->SetDirectionLight(0, Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f));
 
-	// 繝・ぅ繝ｬ繧ｯ繧ｷ繝ｧ繝ｳ繝ｩ繧､繝医ｒ險ｭ螳壹・
-	g_renderingEngine->SetDirectionLight(0, Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f));
+		if (m_player == nullptr)
+		{
+			m_player = FindGO<Player>("player");
+		}
 
-	m_player = FindGO<Player>("player");
+		//ポイントライトの作成（1つだけ）
+		if (m_pointLightList.empty())
+		{
+			PointLight* pointLight = new PointLight;
+			pointLight->Init();
+			m_pointLightList.push_back(pointLight);
+		}
 
-	//繝昴う繝ｳ繝医Λ繧､繝医ｒ菴懈・縺吶ｋ縲・
-	PointLight* pointLight = new PointLight;
-	pointLight->Init();
-	Vector3 pointLightPosition = m_player->GetPosition();
-	pointLightPosition.y += 100.0f;
-	//繝昴う繝ｳ繝医Λ繧､繝医・蠎ｧ讓吶ｒ險ｭ螳壹☆繧九・
-	pointLight->SetPosition(pointLightPosition);
-	m_pointLightList.push_back(pointLight);
+		if (m_player != nullptr && !m_pointLightList.empty())
+		{
+			Vector3 pointLightPosition = m_player->GetPosition();
+			pointLightPosition.y += 100.0f;
+			m_pointLightList[0]->SetPosition(pointLightPosition);
+			m_pointLightList[0]->SetColor(Vector3(0.005f, 0.005f, 0.005f));
+			m_pointLightList[0]->SetRange(3500.0f);
+			m_pointLightList[0]->SetAffectPowParam(0.8f);
+			m_pointLightList[0]->Update();
+
+			// BGM開始（ロード完了時のみ）
+			if (m_BGM == nullptr && m_seManager != nullptr)
+			{
+				m_BGM = m_seManager->PlayLoopSE(1, m_player->GetPosition(), 2000.0f, 0.05);
+			}
+		}
+
+		m_loadStep = enLoadStep_Done;
+		break;
+
+	case enLoadStep_Done:
+	default:
+		ChangeGameState(enGameState::InGame);
+		break;
+	}
+}
 
 
-	//繝昴う繝ｳ繝医Λ繧､繝医・繝代Λ繝｡繝ｼ繧ｿ繧定ｨｭ螳壹☆繧九・
-	//繝昴う繝ｳ繝医Λ繧､繝医・濶ｲ縲・
-	m_pointLightList[0]->SetColor(Vector3(0.005f, 0.005f, 0.005f));
-	//繝昴う繝ｳ繝医Λ繧､繝医・蠖ｱ髻ｿ遽・峇縲・
-	m_pointLightList[0]->SetRange(3500.0f);
-	//繝昴う繝ｳ繝医Λ繧､繝医・貂幄｡ｰ邇・・
-	m_pointLightList[0]->SetAffectPowParam(0.8f);
-
-	m_BGM = m_seManager->PlayLoopSE(1, m_player->GetPosition());
+void Game::InStartGame()
+{
+	// 互換用（旧呼び出し経路）。通常は StartNewGameLoad() + UpdateLoading() を使用。
+	StartNewGameLoad();
+	while (m_gameState == enGameState::Loading)
+	{
+		// ここは通常通らない想定だが、念のため1ステップずつ進める
+		m_waitOneFrameForLoadingDraw = false;
+		ExecuteLoadStep();
+	}
 }
 
 
 void Game::UpdateInGame()
 {
-	///
-	/// 繧ｲ繝ｼ繝荳ｭ縺ｯ繧ｪ繝悶ず繧ｧ繧ｯ繝医・繝｢繝・Ν繧呈峩譁ｰ
-	///
-	
+	if (m_player == nullptr)
+	{
+		m_player = FindGO<Player>("player");
+		if (m_player == nullptr)
+		{
+			return;
+		}
+	}
+
+	// ポイントライトはプレイヤー位置に追従（1つだけ）
 	Vector3 pointLightPosition = m_player->GetPosition();
 	pointLightPosition.y += 170.0f;
-
 	for (auto pt : m_pointLightList) {
 		pt->SetPosition(pointLightPosition);
 		pt->Update();
 	}
 
-	m_seManager->UpdateLoopSEPosition(m_BGM, m_player->GetPosition());
+	if (m_seManager != nullptr && m_BGM != nullptr)
+	{
+		m_seManager->UpdateLoopSEPosition(m_BGM, m_player->GetPosition());
+	}
 
-	//繧ｯ繝ｪ繧｢蛻､螳・
+	//クリア判定
 	if (CheckClear())
 	{
-		ChangeGameState(enGameState::Clear);
-	
 		return;
 	}
 
-	// select繝懊ち繝ｳ縺ｧ繝｡繝九Η繝ｼ繧帝幕縺・
-	if (g_pad[0]->IsTrigger(enButtonSelect)){
-
+	// selectボタンでメニューへ
+	if (g_pad[0]->IsTrigger(enButtonSelect)) {
 		ChangeGameState(enGameState::Menu);
 	}
 }
@@ -315,7 +444,6 @@ void Game::UpdateInGame()
 void Game::InMenu()
 {
 	if (g_pad[0]->IsTrigger(enButtonSelect)) {
-
 		ChangeGameState(enGameState::InGame);
 	}
 }
@@ -323,34 +451,82 @@ void Game::InMenu()
 
 bool Game::CheckClear()
 {
+	if (m_player == nullptr)
+	{
+		return false;
+	}
+
 	Vector3 playerPosition = m_player->GetPosition();
-
 	Vector3 diff = playerPosition - m_clearPosition;
-
 	float distanceSq = diff.LengthSq();
 
 	if (distanceSq < m_clearDistance * m_clearDistance)
 	{
+		// クリア判定フレームでは状態遷移だけ行い、削除は次フレームに遅らせる
+		// (同フレーム内で他オブジェクトが削除済みPlayerを参照するのを防ぐ)
+		m_clearTransitionDelayFrames = 2;
+		// 暗転を開始する
+		m_isClearFadeDone = false;
+		m_clearSelectedIndex = 0;
+		m_clearFadeTimer = 0.0f;
+		m_blackBoard.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 0.0f));
+		m_blackBoard.Update();
 		ChangeGameState(enGameState::Clear);
-		
 		return true;
 	}
 
-	m_modelRender.SetPosition(m_clearPosition);
-	m_modelRender.Update();
-	
 	return false;
 }
 
 
 void Game::UpdateClear()
 {
-	// 繧ｪ繝悶ず繧ｧ繧ｯ繝亥炎髯､
-	ObjectDelete();
+	// Fade to black, then delete objects (same delete process as game over), then show clear menu.
+	const float clearFadeDuration = 1.5f;
+	float deltaTime = g_gameTime->GetFrameDeltaTime();
 
-	// 繧ｿ繧､繝医Ν縺ｫ謌ｻ繧・
-	ChangeGameState(enGameState::Title);
+	if (!m_isClearFadeDone)
+	{
+		m_clearFadeTimer += deltaTime;
+		float fadeAlpha = m_clearFadeTimer / clearFadeDuration;
+		if (fadeAlpha > 1.0f) { fadeAlpha = 1.0f; }
+		if (fadeAlpha < 0.0f) { fadeAlpha = 0.0f; }
+
+		m_blackBoard.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, fadeAlpha));
+		m_blackBoard.Update();
+
+		// Delete after fade completes (ObjectDelete is shared with GameOver).
+		if (m_clearFadeTimer >= clearFadeDuration)
+		{
+			ObjectDelete();
+			m_clearFadeTimer = 0.0f;
+			m_isClearFadeDone = true;
+			m_clearSelectedIndex = 0;
+
+			// Keep screen black for clear menu.
+			m_blackBoard.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+			m_blackBoard.Update();
+		}
+		return;
+	}
+
+	// Clear menu: only "Back to Title"
+	m_selectFrame.SetScale(Vector3(2.6f, 1.1f, 1.0f));
+	m_selectFrame.SetPosition(Vector3(0.0f, -120.0f, 0.0f));
+	m_selectFrame.Update();
+	m_blackBoard.Update();
+
+	if (g_pad[0]->IsTrigger(enButtonB) || g_pad[0]->IsTrigger(enButtonA))
+	{
+		m_isClearFadeDone = false;
+		m_clearFadeTimer = 0.0f;
+		m_blackBoard.SetMulColor(Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+		m_blackBoard.Update();
+		ChangeGameState(enGameState::Title);
+	}
 }
+
+
 
 
 void Game::UpdateGameOver()
@@ -361,43 +537,36 @@ void Game::UpdateGameOver()
 		break;
 
 	case enGameOverPhase::Jumpscare:
-		// 繧ｸ繝｣繝ｳ繝励せ繧ｱ繧｢
+		// ジャンプスケア
 		CameraJumpscare();
 		m_gameOverPhase = enGameOverPhase::Static;
 		break;
 
 	case enGameOverPhase::Static:
-		// 遐ょｵ・
+		// ノイズ
 		UIStatic();
-		
 		break;
 
 	case enGameOverPhase::Delete:
-		// 繧ｪ繝悶ず繧ｧ繧ｯ繝亥炎髯､
+		// オブジェクト削除（クリア時も同じ削除処理を使う）
 		ObjectDelete();
-		//m_gameOverPhase = enGameOverPhase::OverMenu;
+		m_gameOverPhase = enGameOverPhase::OverMenu;
 		break;
 
 	case enGameOverPhase::OverMenu:
-		// 繧ｲ繝ｼ繝繧ｪ繝ｼ繝舌・繝｡繝九Η繝ｼ
+		// ゲームオーバーメニュー
 		OverMenu();
-			
 		break;
 	}
-
-	// 繧ｿ繧､繝医Ν縺ｫ謌ｻ繧・
-	//ChangeGameState(enGameState::Title);
 }
 
-
-// 繧ｸ繝｣繝ｳ繝励せ繧ｱ繧｢縺ｮ繧ｫ繝｡繝ｩ貍泌・
 void Game::CameraJumpscare()
 {
 	
 }
 
 
-// 遐ょｵ先ｼ泌・
+// 砂嵐演出
 void Game::UIStatic()
 {
 	float deltaTime = g_gameTime->GetFrameDeltaTime();
@@ -405,71 +574,98 @@ void Game::UIStatic()
 	m_gameOverTimer += deltaTime;
 	m_staticTimer += deltaTime;
 
-	// 0.05遘偵＃縺ｨ縺ｫ蝮仙ワ繧貞・繧頑崛縺医ｋ
+	// 0.05秒ごとに画像を切り替え
 	if (m_staticTimer >= 0.05f)
 	{
 		m_staticTimer -= 0.05f;
 
 		m_staticIndex++;
-
 		if (m_staticIndex >= 3)
 		{
 			m_staticIndex = 0;
 		}
 	}
 
-	// 1遘偵°縺代※豼・￥縺吶ｋ
+	// 1秒かけて不透明へ
 	m_staticAlpha = m_gameOverTimer;
 
-	// 荳埼乗・縺ｫ縺ｪ縺｣縺溘ｉ
+	// 不透明になったら
 	if (m_staticAlpha > 1.0f)
 	{
-		// 谺｡縺ｮ蜃ｦ逅・∈
 		m_staticAlpha = 1.0f;
 		m_gameOverPhase = enGameOverPhase::Delete;
 	}
 
-	// 現在の画像だけ表示する
-	m_staticSprite[m_staticIndex].SetMulColor(
-		Vector4(1.0f, 1.0f, 1.0f, m_staticAlpha)
-	);
-
+	m_staticSprite[m_staticIndex].SetMulColor(Vector4(1.0f, 1.0f, 1.0f, m_staticAlpha));
 	m_staticSprite[m_staticIndex].Update();
 }  
 
 
 // オブジェクト削除
+void Game::RemoveEnemy(EnemyBase* enemy)
+{
+	auto it = std::find(m_enemyBase.begin(), m_enemyBase.end(), enemy);
+	if (it != m_enemyBase.end())
+	{
+		m_enemyBase.erase(it);
+	}
+}
+
+void Game::RemoveAmmo(Ammo* ammo)
+{
+	auto it = std::find(m_ammos.begin(), m_ammos.end(), ammo);
+	if (it != m_ammos.end())
+	{
+		m_ammos.erase(it);
+	}
+}
+
+void Game::RemoveGroundItme(GroundItme* item)
+{
+	auto it = std::find(m_groundItmes.begin(), m_groundItmes.end(), item);
+	if (it != m_groundItmes.end())
+	{
+		m_groundItmes.erase(it);
+	}
+}
 void Game::ObjectDelete()
 {
-	m_seManager->StopAllSE();
+	if (m_seManager != nullptr)
+	{
+		m_seManager->StopAllSE();
+	}
+	m_BGM = nullptr;
 
-	// 敵を先に削除
-	//プッシュしたオブジェクトを削除していく。
+	// 敵・ギミック
 	for (auto enemyBase : m_enemyBase)
 	{
 		DeleteGO(enemyBase);
 	}
+	m_enemyBase.clear();
+
 	for (auto door : m_doors)
 	{
 		DeleteGO(door);
 	}
+	m_doors.clear();
+
 	for (auto sw : m_switchs)
 	{
 		DeleteGO(sw);
 	}
-	
+	m_switchs.clear();
 
 	DeleteGO(m_player);
 	m_player = nullptr;
 
-	// ポイントライトを削除
+	// ポイントライト削除
 	for (auto pt : m_pointLightList)
 	{
 		delete pt;
 	}
 	m_pointLightList.clear();
 
-	// 繧｢繧､繝・Β鬘槭ｒ蜑企勁
+	// アイテム等を削除
 	DeleteGO(m_itmeManager);
 	m_itmeManager = nullptr;
 
@@ -479,70 +675,65 @@ void Game::ObjectDelete()
 	DeleteGO(m_revolverUI);
 	m_revolverUI = nullptr;
 
-	for (int i = 0; i < 3; i++)
+	for (auto ammo : m_ammos)
 	{
-		DeleteGO(m_ammo[i]);
-		m_ammo[i] = nullptr;
+		DeleteGO(ammo);
 	}
+	m_ammos.clear();
 
-	DeleteGO(m_groundItme);
-	m_groundItme = nullptr;
+	for (auto groundItem : m_groundItmes)
+	{
+		DeleteGO(groundItem);
+	}
+	m_groundItmes.clear();
 
-	// 繧ｹ繝・・繧ｸ髢｢騾｣繧貞炎髯､
+	// ステージ関連を削除
 	DeleteGO(m_stage);
 	m_stage = nullptr;
 
 	DeleteGO(m_mainCamera);
 	m_mainCamera = nullptr;
 
-	// 谺｡縺ｮ谿ｵ髫弱∈
-	m_gameOverPhase = enGameOverPhase::OverMenu;
+	// 次の段階へ（ゲームオーバー演出用）
 }  
 
 
-// 繧ｲ繝ｼ繝繧ｪ繝ｼ繝舌・逕ｻ髱｢
+// ゲームオーバーメニュー
 void Game::OverMenu()
 {
-	m_selectFrame.SetScale(
-		Vector3(1.0f, 1.0f, 1.0f)
-	);
+	m_selectFrame.SetScale(Vector3(1.0f, 1.0f, 1.0f));
 
-	// 荳雁・蜉・
+	// 上
 	if (g_pad[0]->IsTrigger(enButtonUp))
 	{
 		m_overMenuSelectedIndex--;
-
 		if (m_overMenuSelectedIndex < 0)
 		{
 			m_overMenuSelectedIndex = 1;
 		}
 	}
 	
-	// 荳句・蜉・
+	// 下
 	if (g_pad[0]->IsTrigger(enButtonDown))
 	{
 		m_overMenuSelectedIndex++;
-
 		if (m_overMenuSelectedIndex >= 2)
 		{
 			m_overMenuSelectedIndex = 0;
 		}
 	}
 
-	// 驕ｸ謚樊棧縺ｮ菴咲ｽｮ繧呈峩譁ｰ
-	m_selectFrame.SetPosition(
-		m_menuPosition[m_overMenuSelectedIndex + 2]
-	);
+	// 選択枠の位置を更新
+	m_selectFrame.SetPosition(m_menuPosition[m_overMenuSelectedIndex + 2]);
 
-	// 豎ｺ螳壹・繧ｿ繝ｳ
+	// 決定入力
 	if (g_pad[0]->IsTrigger(enButtonB))
 	{
 		switch (m_overMenuSelectedIndex)
 		{
 		case 0:
-			// REWIND
-			InStartGame();
-			ChangeGameState(enGameState::InGame);
+			// REWIND（再ロード）
+			StartNewGameLoad();
 			break;
 
 		case 1:
@@ -560,13 +751,24 @@ void Game::OverMenu()
 
 void Game::Render(RenderContext& rc)
 {
-	m_modelRender.Draw(rc);
+	// クリア地点マーカー
+	if (m_gameState == enGameState::InGame || m_gameState == enGameState::Menu)
+	{
+		//m_modelRender.Draw(rc);
+	}
 
 	if (m_gameState == enGameState::Title)
 	{
 		m_blackBoard.Draw(rc);
 		m_startSprite.Draw(rc);
 		m_selectFrame.Draw(rc);
+	}
+
+	if (m_gameState == enGameState::Loading)
+	{
+		m_blackBoard.Draw(rc);
+		m_loadingFont.Draw(rc);
+		m_loadingTipFont.Draw(rc);
 	}
 
 	if (m_gameState == enGameState::GameOver)
@@ -585,6 +787,17 @@ void Game::Render(RenderContext& rc)
 		{
 			m_blackBoard.Draw(rc);
 			m_overMenuSprite.Draw(rc);
+			m_selectFrame.Draw(rc);
+		}
+	}
+
+	if (m_gameState == enGameState::Clear)
+	{
+		m_blackBoard.Draw(rc);
+		if (m_isClearFadeDone)
+		{
+			m_clearMainFont.Draw(rc);
+			m_clearBackFont.Draw(rc);
 			m_selectFrame.Draw(rc);
 		}
 	}

@@ -5,7 +5,7 @@ class MainCamera;
 class SEManager;
 
 /// <summary>
-/// 現在手に持っているアイテム
+/// 現在手に持ってぁE��アイチE��
 /// </summary>
 enum class ItmeState
 {
@@ -15,7 +15,7 @@ enum class ItmeState
 };
 
 /// <summary>
-/// リボルバーの状態
+/// リボルバ�Eの状慁E
 /// </summary>
 enum class RevolverState
 {
@@ -33,13 +33,14 @@ public:
 
 	bool Start();
 	void Update();
-	void PickUpItemes();        // 銃とマップを一度だけ拾う処理
-	void PickUpRevolverAndMap();// リボルバーとマップを取得
-	void PickUpAmmoBox();       // 弾薬箱を取得
-	void MapMove();             // マップの動作処理
-	void RevolverMove();        // リボルバーの動作処理
-	void CheckReloadAvailadle();// 空の薬室があるか処理
-	void CommandSelection();    // ランダムなボタンを選出する処理
+	void PickUpItemes();        // 銁E��マップを一度だけ拾ぁE�E琁E
+	void UpdateInteractPrompt();      // ���C�͈͓��̑���\�����X�V����
+	void PickUpRevolverAndMap();// リボルバ�Eとマップを取征E
+	void PickUpAmmoBox();       // 弾薬箱を取征E
+	void MapMove();             // マップ�E動作�E琁E
+	void RevolverMove();        // リボルバ�Eの動作�E琁E
+	void CheckReloadAvailadle();// 空の薬室があるか処琁E
+	void CommandSelection();    // ランダムなボタンを選出する処琁E
 
 	void Render(RenderContext& rc);
 
@@ -53,11 +54,16 @@ public:
 	ItmeState m_itmeState = ItmeState::NoItme;
 	RevolverState m_revolverState = RevolverState::None;
 	FontRender  m_fontRender;
+	FontRender  m_interactFont;       // �A�C�e��/�[���̑���\��
+	bool m_hasInteractTarget = false; // ���C������Ώۂɓ������Ă��邩
 	
-	bool m_hasRevolverAndMap = false;      // リボルバーとマップを所持しているか
+	bool m_hasRevolverAndMap = false;      // リボルバ�Eとマップを所持してぁE��ぁE
 	int m_stockAmmo = 6;                  // 予備弾薬
-	float m_pickupDistance = 2000.0f;       // アイテムを拾える距離
-	int m_selectCommand;                   // ボタン選択。 -1 = 選択なし、0 = A、1 = B、2 = X、3 = Y
+	float m_pickupDistance = 450.0f;       // アイチE��を拾える距離
+	int m_selectCommand;                   // ボタン選択、E-1 = 選択なし、E = A、E = B、E = X、E = Y
 	bool m_hasEmptyChamber = false;        // 空の薬室があるか
+	float m_fireCooldownTimer = 0.0f;     // ���C�N�[���_�E���c�莞��
+	float m_fireInterval = 0.45f;          // ���C�Ԋu�i�b�j
+	bool m_fireButtonWasPressed = false;   // RB2 edge detection (controller trigger)
 };
 

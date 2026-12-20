@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Switch.h"
 #include "Door.h"
+#include "SEManager.h"
 
 bool Switch::Start()
 {
@@ -11,6 +12,8 @@ bool Switch::Start()
 
 	m_modelRender.Update();
 
+	m_modelRender.SetShadowCasterFlag(false);
+
 	m_physicsStaticObject.CreateFromModel(
 		m_modelRender.GetModel(), m_modelRender.GetModel().GetWorldMatrix());
 
@@ -19,6 +22,8 @@ bool Switch::Start()
 
 	collision->setUserIndex(4);
 	collision->setUserPointer(this);
+
+	m_seManager = FindGO<SEManager>("seManager");
 
 	return true;
 }
@@ -32,6 +37,7 @@ void Switch::Update()
 
 void Switch::ProcessTransitionPushIdleState()
 {
+	m_seManager->PlaySE(11, m_position, 2000.0f, 0.7f);
 
 	auto doors = FindGOs<Door>("door");
 
